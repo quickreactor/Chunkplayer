@@ -13,13 +13,12 @@
         play: `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 5 11 7-11 7V5Z"/></svg>`,
         pause: `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg>`,
         loop: `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>`,
-        volume: `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`,
         opacity: `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><defs><clipPath id="clip-opacity-disc"><circle cx="12" cy="12" r="9"/></clipPath></defs><circle cx="12" cy="12" r="9"/><g clip-path="url(#clip-opacity-disc)" stroke-width="2.6"><path d="M1 5 19 23M5 1l18 18M9-3l18 18M-3 9l18 18"/></g></svg>`,
         markIn: `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H6v16h4M18 12H9M12 9l-3 3 3 3"/></svg>`,
         markOut: `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4v16h-4M6 12h9M12 9l3 3-3 3"/></svg>`,
         trimStart: `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M20 2h-8v20h8"/></svg>`,
         trimEnd: `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 2h8v20H4"/></svg>`,
-        close: `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>`,
+        back: `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6M9 12h11"/></svg>`,
         prepare: `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3V9Z"/></svg>`,
         share: `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg>`,
         download: `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 11l4 4 4-4M5 21h14"/></svg>`,
@@ -212,29 +211,6 @@
                         <span aria-hidden="true">/</span>
                         <output data-clip-output="total" aria-live="off">00:00:00</output>
                     </div>
-                    <div class="clip-secondary-actions">
-                        <button type="button" class="clip-icon-button" data-clip="loop" aria-label="Loop selected range" aria-pressed="true" title="Loop selected range">
-                            ${ICONS.loop}<span class="clip-tooltip" role="tooltip">Loop</span>
-                        </button>
-                        <button type="button" class="clip-icon-button" data-clip="audio" aria-label="Export with source audio" aria-pressed="true" title="Sound on">
-                            ${ICONS.volume}<span class="clip-tooltip" role="tooltip">Sound on</span>
-                        </button>
-                        <button type="button" class="clip-icon-button" data-clip="cancel-export" aria-label="Cancel export" title="Cancel export" hidden>
-                            ${ICONS.stop}<span class="clip-tooltip" role="tooltip">Cancel export</span>
-                        </button>
-                        <button type="button" class="clip-icon-button clip-icon-button--export" data-clip="export" aria-label="Prepare MP4" title="Prepare MP4">
-                            ${ICONS.prepare}<span class="clip-tooltip" role="tooltip">Prepare MP4</span>
-                        </button>
-                        <button type="button" class="clip-icon-button clip-icon-button--delivery" data-clip="share" aria-label="Share prepared MP4" title="Share" hidden disabled>
-                            ${ICONS.share}<span class="clip-tooltip" role="tooltip">Share</span>
-                        </button>
-                        <button type="button" class="clip-icon-button clip-icon-button--delivery" data-clip="download" aria-label="Download prepared MP4" title="Download" hidden disabled>
-                            ${ICONS.download}<span class="clip-tooltip" role="tooltip">Download</span>
-                        </button>
-                        <button type="button" class="clip-icon-button" data-clip="close" aria-label="Close clip editor" title="Close">
-                            ${ICONS.close}<span class="clip-tooltip" role="tooltip">Close</span>
-                        </button>
-                    </div>
                 </div>
 
                 <div class="clip-overview" data-clip="overview" style="--overview-start: 0%; --overview-end: 0%; --overview-playhead: 0%" aria-label="Full video timeline. Tap or drag to set the clip start.">
@@ -257,32 +233,55 @@
                     <output data-clip-output="end" aria-label="Final included frame">00:00:00</output>
                 </div>
 
-                <div class="clip-opacity-control">
-                    <button type="button" class="clip-icon-button" data-clip="opacity" aria-label="Adjust editor background opacity" aria-expanded="false" aria-controls="clip-opacity-popover" title="Panel opacity">
-                        ${ICONS.opacity}<span class="clip-tooltip" role="tooltip">Panel opacity</span>
-                    </button>
-                    <div class="clip-opacity-popover" id="clip-opacity-popover" data-clip="opacity-popover" hidden>
-                        <label for="clip-opacity-slider">Panel opacity <output data-clip-output="opacity">${this.panelOpacity}%</output></label>
-                        <input id="clip-opacity-slider" data-clip="opacity-slider" type="range" min="0" max="100" step="1" value="${this.panelOpacity}" aria-label="Panel background opacity">
+                <div class="clip-bottom-bar">
+                    <div class="clip-bottom-actions clip-bottom-actions--left">
+                        <button type="button" class="clip-icon-button" data-clip="close" aria-label="Back to video" title="Back">
+                            ${ICONS.back}<span class="clip-tooltip" role="tooltip">Back</span>
+                        </button>
+                        <div class="clip-opacity-control">
+                            <button type="button" class="clip-icon-button" data-clip="opacity" aria-label="Adjust editor background opacity" aria-expanded="false" aria-controls="clip-opacity-popover" title="Panel opacity">
+                                ${ICONS.opacity}<span class="clip-tooltip" role="tooltip">Panel opacity</span>
+                            </button>
+                            <div class="clip-opacity-popover" id="clip-opacity-popover" data-clip="opacity-popover" hidden>
+                                <label for="clip-opacity-slider">Panel opacity <output data-clip-output="opacity">${this.panelOpacity}%</output></label>
+                                <input id="clip-opacity-slider" data-clip="opacity-slider" type="range" min="0" max="100" step="1" value="${this.panelOpacity}" aria-label="Panel background opacity">
+                            </div>
+                        </div>
                     </div>
-                </div>
-
-                <div class="clip-transport" aria-label="Clip transport controls">
-                    <button type="button" class="clip-tool" data-clip="start" aria-label="Mark In at playhead" title="Mark In">
-                        ${ICONS.markIn}<span class="clip-tooltip" role="tooltip">Mark In</span>
-                    </button>
-                    <button type="button" class="clip-tool" data-clip="previous" aria-label="Previous frame" title="Previous frame">
-                        ${ICONS.previous}<span class="clip-tooltip" role="tooltip">Previous frame</span>
-                    </button>
-                    <button type="button" class="clip-tool clip-tool--play" data-clip="play" aria-label="Play selected range" title="Play selected range">
-                        ${ICONS.play}<span class="clip-tooltip" role="tooltip">Play</span>
-                    </button>
-                    <button type="button" class="clip-tool" data-clip="next" aria-label="Next frame" title="Next frame">
-                        ${ICONS.next}<span class="clip-tooltip" role="tooltip">Next frame</span>
-                    </button>
-                    <button type="button" class="clip-tool" data-clip="end" aria-label="Mark Out at playhead" title="Mark Out">
-                        ${ICONS.markOut}<span class="clip-tooltip" role="tooltip">Mark Out</span>
-                    </button>
+                    <div class="clip-transport" aria-label="Clip transport controls">
+                        <button type="button" class="clip-tool" data-clip="start" aria-label="Mark In at playhead" title="Mark In">
+                            ${ICONS.markIn}<span class="clip-tooltip" role="tooltip">Mark In</span>
+                        </button>
+                        <button type="button" class="clip-tool" data-clip="previous" aria-label="Previous frame" title="Previous frame">
+                            ${ICONS.previous}<span class="clip-tooltip" role="tooltip">Previous frame</span>
+                        </button>
+                        <button type="button" class="clip-tool clip-tool--play" data-clip="play" aria-label="Play selected range" title="Play selected range">
+                            ${ICONS.play}<span class="clip-tooltip" role="tooltip">Play</span>
+                        </button>
+                        <button type="button" class="clip-tool" data-clip="next" aria-label="Next frame" title="Next frame">
+                            ${ICONS.next}<span class="clip-tooltip" role="tooltip">Next frame</span>
+                        </button>
+                        <button type="button" class="clip-tool" data-clip="end" aria-label="Mark Out at playhead" title="Mark Out">
+                            ${ICONS.markOut}<span class="clip-tooltip" role="tooltip">Mark Out</span>
+                        </button>
+                    </div>
+                    <div class="clip-bottom-actions clip-bottom-actions--right">
+                        <button type="button" class="clip-icon-button" data-clip="loop" aria-label="Loop selected range" aria-pressed="true" title="Loop selected range">
+                            ${ICONS.loop}<span class="clip-tooltip" role="tooltip">Loop</span>
+                        </button>
+                        <button type="button" class="clip-icon-button" data-clip="cancel-export" aria-label="Cancel export" title="Cancel export" hidden>
+                            ${ICONS.stop}<span class="clip-tooltip" role="tooltip">Cancel export</span>
+                        </button>
+                        <button type="button" class="clip-icon-button clip-icon-button--export" data-clip="export" aria-label="Prepare MP4" title="Prepare MP4">
+                            ${ICONS.prepare}<span class="clip-tooltip" role="tooltip">Prepare MP4</span>
+                        </button>
+                        <button type="button" class="clip-icon-button clip-icon-button--delivery" data-clip="share" aria-label="Share prepared MP4" title="Share" hidden disabled>
+                            ${ICONS.share}<span class="clip-tooltip" role="tooltip">Share</span>
+                        </button>
+                        <button type="button" class="clip-icon-button clip-icon-button--delivery" data-clip="download" aria-label="Download prepared MP4" title="Download" hidden disabled>
+                            ${ICONS.download}<span class="clip-tooltip" role="tooltip">Download</span>
+                        </button>
+                    </div>
                 </div>
 
                 <p class="clip-status" data-clip-output="status" aria-live="polite" hidden></p>
@@ -303,8 +302,6 @@
                 duration: panel.querySelector('[data-clip-output="duration"]'),
                 status: panel.querySelector('[data-clip-output="status"]'),
                 loop: panel.querySelector('[data-clip="loop"]'),
-                audio: panel.querySelector('[data-clip="audio"]'),
-                audioTooltip: panel.querySelector('[data-clip="audio"] .clip-tooltip'),
                 opacityButton: panel.querySelector('[data-clip="opacity"]'),
                 opacityPopover: panel.querySelector('[data-clip="opacity-popover"]'),
                 opacitySlider: panel.querySelector('[data-clip="opacity-slider"]'),
@@ -324,7 +321,6 @@
             panel.querySelector('[data-clip="next"]').addEventListener('click', () => this.stepFrame(1));
             panel.querySelector('[data-clip="play"]').addEventListener('click', () => this.togglePlayback());
             panel.querySelector('[data-clip="loop"]').addEventListener('click', () => this.toggleLoop());
-            panel.querySelector('[data-clip="audio"]').addEventListener('click', () => this.toggleAudio());
             this.elements.opacityButton.addEventListener('click', () => this.toggleOpacityControl());
             this.elements.opacitySlider.addEventListener('input', event => this.setPanelOpacity(event.target.value));
             panel.querySelector('[data-clip="start"]').addEventListener('click', () => this.setMarker('start'));
@@ -368,7 +364,6 @@
             this.container.classList.add('clip-editor-open');
             document.body.classList.add('clip-editor-active');
             this.updateLoopButton();
-            this.updateAudioButton();
             this.setBusy(true);
             this.setStatus('Checking compatible MP4 export support…');
 
@@ -990,40 +985,6 @@
             this.elements.loop.classList.toggle('clip-loop--active', this.isLooping);
         }
 
-        toggleAudio() {
-            if (!this.session?.audioAvailable || this.isExporting) return;
-            this.includeAudio = !this.includeAudio;
-            this.updateAudioButton();
-            this.updateUi();
-            this.setStatus('');
-        }
-
-        updateAudioButton() {
-            if (!this.elements?.audio) return;
-            const hasSourceAudio = Boolean(this.session?.hasSourceAudio);
-            const available = Boolean(this.session?.audioAvailable);
-            const enabled = available && this.includeAudio;
-            const label = !hasSourceAudio
-                ? 'This video has no source audio'
-                : !available
-                    ? 'Audio export is unavailable in this browser'
-                    : enabled
-                        ? 'Export with source audio'
-                        : 'Export without source audio';
-
-            this.elements.audio.disabled = !available || this.isBusy;
-            this.elements.audio.setAttribute('aria-pressed', String(enabled));
-            this.elements.audio.setAttribute('aria-label', label);
-            this.elements.audio.setAttribute('title', label);
-            this.elements.audioTooltip.textContent = !hasSourceAudio
-                ? 'No source audio'
-                : !available
-                    ? 'Sound unavailable here'
-                    : enabled
-                        ? 'Sound on'
-                        : 'Include sound';
-        }
-
         updatePlaybackButton() {
             if (!this.elements?.play) return;
             const isPlaying = !this.media.paused || this.loopRestartPending;
@@ -1311,7 +1272,6 @@
             this.setOverviewPositions(this.startSample.timestamp, endBoundary, this.currentSample?.timestamp ?? this.media.currentTime);
             this.getCurrentCompletedExport();
             this.updateDeliveryActions();
-            this.updateAudioButton();
             this.updatePlaybackButton();
         }
 

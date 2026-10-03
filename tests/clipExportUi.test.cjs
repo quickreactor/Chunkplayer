@@ -30,24 +30,23 @@ test('clip editor exposes a full overview plus separate In, Out, and CTI drag co
     assert.match(plugin, /releasePointerCapture/);
 });
 
-test('transport and secondary actions use the consistent local icon set', () => {
+test('transport and bottom actions use the consistent local icon set', () => {
     assert.match(plugin, /data-clip="start"/);
     assert.match(plugin, /data-clip="previous"/);
     assert.match(plugin, /data-clip="play"/);
     assert.match(plugin, /data-clip="next"/);
     assert.match(plugin, /data-clip="end"/);
-    assert.match(plugin, /data-clip="audio"/);
+    assert.doesNotMatch(plugin, /data-clip="audio"/);
     assert.match(plugin, /ICONS\.markIn/);
     assert.match(plugin, /ICONS\.markOut/);
     assert.match(plugin, /ICONS\.trimStart/);
     assert.match(plugin, /ICONS\.trimEnd/);
     assert.match(plugin, /ICONS\.pause/);
-    assert.match(plugin, /ICONS\.volume/);
     assert.match(plugin, /ICONS\.prepare/);
     assert.match(plugin, /ICONS\.share/);
     assert.match(plugin, /ICONS\.download/);
     assert.match(plugin, /ICONS\.stop/);
-    assert.match(plugin, /ICONS\.close/);
+    assert.match(plugin, /ICONS\.back/);
     assert.doesNotMatch(plugin, /clip-editor__title/);
     assert.doesNotMatch(plugin, /clip-tool__label/);
     assert.doesNotMatch(plugin, /clip-action/);
@@ -69,23 +68,19 @@ test('completed encoding reveals native Share and Download controls without auto
     assert.match(styles, /prefers-reduced-motion:[\s\S]*?\.clip-icon-button--awaken::before[\s\S]*?animation:\s*none/s);
 });
 
-test('prepared output is invalidated when trim or audio settings change', () => {
+test('prepared output is invalidated when the trim changes', () => {
     assert.match(plugin, /signature:\s*this\.getExportSignature\(\)/);
     assert.match(plugin, /this\.completedExport\.signature === this\.getExportSignature\(\)/);
-    assert.match(plugin, /this\.updateAudioButton\(\);\s*this\.updateUi\(\);/);
     assert.match(plugin, /this\.getCurrentCompletedExport\(\);\s*this\.updateDeliveryActions\(\);/);
     assert.match(plugin, /this\.completedExport = null/);
 });
 
-test('source sound is a capability-gated export toggle', () => {
-    assert.match(plugin, /toggleAudio\(\)/);
-    assert.match(plugin, /this\.session\?\.audioAvailable/);
+test('clip exports always request source sound without showing a sound toggle', () => {
     assert.match(plugin, /this\.includeAudio = true/);
-    assert.match(plugin, /this\.includeAudio = !this\.includeAudio/);
     assert.match(plugin, /includeAudio:\s*this\.includeAudio/);
-    assert.match(plugin, /hasSourceAudio/);
-    assert.match(plugin, /Audio export is unavailable in this browser/);
-    assert.match(plugin, /title="Sound on"/);
+    assert.doesNotMatch(plugin, /toggleAudio\(\)/);
+    assert.doesNotMatch(plugin, /data-clip="audio"/);
+    assert.doesNotMatch(plugin, /ICONS\.volume/);
 });
 
 test('Plyr clip control uses the official balanced Lucide scissors geometry', () => {
@@ -118,24 +113,24 @@ test('panel background opacity defaults to 20 percent and has a persistent acces
 });
 
 test('opacity icon sits at bottom left with a hatched transparency disc', () => {
-    assert.match(plugin, /<div class="clip-time-row">[\s\S]*?<div class="clip-opacity-control">[\s\S]*?<div class="clip-transport"/);
+    assert.match(plugin, /clip-bottom-actions--left[\s\S]*?data-clip="close"[\s\S]*?<div class="clip-opacity-control">/);
     assert.match(plugin, /opacity: `<svg[^`]*<clipPath id="clip-opacity-disc">[^`]*<g clip-path="url\(#clip-opacity-disc\)"/);
-    assert.match(styles, /\.clip-opacity-control\s*\{\s*position:\s*absolute;\s*bottom:[^;]+;\s*left:/);
+    assert.match(styles, /\.clip-opacity-control\s*\{\s*position:\s*relative;/);
     assert.match(styles, /\.clip-opacity-popover\s*\{\s*position:\s*absolute;\s*left:\s*0;/);
 });
 
-test('landscape keeps transport centered in the editor and stacks actions when space is tight', () => {
-    assert.match(styles, /@media screen and \(orientation: landscape\)\s*\{[\s\S]*?\.clip-topbar\s*\{\s*display:\s*contents;/);
+test('single bottom row keeps back and opacity left, transport centered, and loop and MP4 right', () => {
+    assert.match(plugin, /clip-bottom-actions--left[\s\S]*?data-clip="close"[\s\S]*?data-clip="opacity"/);
+    assert.match(plugin, /clip-bottom-actions--right[\s\S]*?data-clip="loop"[\s\S]*?data-clip="export"/);
+    assert.match(plugin, /data-clip="close" aria-label="Back to video" title="Back"/);
+    assert.match(styles, /\.clip-bottom-bar\s*\{[\s\S]*?height:\s*44px;[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\) auto minmax\(0, 1fr\)/);
+    assert.match(styles, /\.clip-bottom-actions\s*\{[\s\S]*?flex-wrap:\s*nowrap;/);
+    assert.match(styles, /\.clip-bottom-bar \.clip-transport\s*\{\s*justify-self:\s*center;/);
     assert.match(styles, /@media screen and \(orientation: landscape\)\s*\{[\s\S]*?\.clip-clock\s*\{\s*display:\s*none;/);
-    assert.match(styles, /grid-template-columns:\s*minmax\(0, 1fr\) auto minmax\(0, 1fr\)/);
-    assert.match(styles, /\.clip-opacity-control\s*\{\s*position:\s*relative;[\s\S]*?grid-column:\s*1;\s*grid-row:\s*4;/);
-    assert.match(styles, /\.clip-transport\s*\{\s*grid-column:\s*2;\s*grid-row:\s*4;\s*justify-self:\s*center;/);
-    assert.match(styles, /\.clip-secondary-actions\s*\{\s*grid-column:\s*3;\s*grid-row:\s*4;/);
-    assert.match(styles, /@media screen and \(orientation: landscape\) and \(max-width: 700px\)/);
-    assert.match(styles, /\.clip-transport\s*\{\s*grid-column:\s*1 \/ -1;/);
-    assert.match(styles, /\.clip-secondary-actions\s*\{\s*grid-column:\s*2;\s*grid-row:\s*5;/);
-    assert.match(index, /clip-export\.css\?v=centered-clip-transport-20261003/);
-    assert.match(index, /plyr-plugin-clip-export\.js\?v=opacity-control-left-20261003/);
+    assert.doesNotMatch(styles, /clip-secondary-actions/);
+    assert.doesNotMatch(styles, /orientation: landscape\) and \(max-width:[\s\S]*?grid-row:\s*5/);
+    assert.match(index, /clip-export\.css\?v=single-row-clip-controls-20261003/);
+    assert.match(index, /plyr-plugin-clip-export\.js\?v=single-row-clip-controls-20261003/);
 });
 
 test('completed normal-movie clips are archived silently without changing delivery actions', () => {

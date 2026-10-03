@@ -69,7 +69,8 @@
 }
 
 .clip-topbar,
-.clip-secondary-actions,
+.clip-bottom-bar,
+.clip-bottom-actions,
 .clip-clock,
 .clip-time-row,
 .clip-transport {
@@ -99,15 +100,8 @@
     color: #fff;
 }
 
-.clip-secondary-actions {
-    height: 36px;
-    gap: 0;
-}
-
 .clip-opacity-control {
-    position: absolute;
-    bottom: max(5px, env(safe-area-inset-bottom));
-    left: max(8px, env(safe-area-inset-left));
+    position: relative;
     width: 44px;
     height: 44px;
 }
@@ -498,6 +492,31 @@
     gap: 2px;
 }
 
+.clip-bottom-bar {
+    display: grid;
+    height: 44px;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+}
+
+.clip-bottom-actions {
+    min-width: 0;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+}
+
+.clip-bottom-actions--left {
+    justify-content: flex-start;
+}
+
+.clip-bottom-actions--right {
+    justify-content: flex-end;
+}
+
+.clip-bottom-bar .clip-transport {
+    justify-self: center;
+}
+
 .clip-tool {
     color: #f7f8fa;
 }
@@ -625,10 +644,6 @@ body.clip-editor-active .admin-section {
         gap: 0;
     }
 
-    .clip-opacity-control {
-        left: max(3px, env(safe-area-inset-left));
-    }
-
     .clip-clock {
         gap: 3px;
         font-size: 10px;
@@ -648,67 +663,12 @@ body.clip-editor-active .admin-section {
 }
 
 @media screen and (orientation: landscape) {
-    .clip-editor {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    }
-
-    .clip-topbar {
-        display: contents;
-    }
-
     .clip-clock {
         display: none;
     }
 
-    .clip-overview,
-    .clip-timeline,
-    .clip-time-row {
-        grid-column: 1 / -1;
-    }
-
-    .clip-overview { grid-row: 1; }
-    .clip-timeline { grid-row: 2; }
-    .clip-time-row { grid-row: 3; }
-
-    .clip-opacity-control {
-        position: relative;
-        bottom: auto;
-        left: auto;
-        grid-column: 1;
-        grid-row: 4;
-    }
-
-    .clip-transport {
-        grid-column: 2;
-        grid-row: 4;
-        justify-self: center;
-    }
-
-    .clip-secondary-actions {
-        grid-column: 3;
-        grid-row: 4;
-        height: 44px;
-        justify-content: flex-end;
-    }
-}
-
-@media screen and (orientation: landscape) and (max-width: 700px) {
-    .clip-editor {
-        grid-template-columns: 44px minmax(0, 1fr);
-    }
-
-    .clip-transport {
-        grid-column: 1 / -1;
-    }
-
-    .clip-opacity-control {
-        grid-row: 5;
-    }
-
-    .clip-secondary-actions {
-        grid-column: 2;
-        grid-row: 5;
+    .clip-topbar {
+        display: none;
     }
 }
 
