@@ -190,6 +190,7 @@ class ChunkPlayerApp {
 
             // Configure services with URLs
             this.audioService.setUrls(this.urls);
+            this.audioService.prepareMorbiusSound();
             this.videoService.setUrls(this.urls);
             this.soundBoardService = new SoundBoardService(this.urls);
 

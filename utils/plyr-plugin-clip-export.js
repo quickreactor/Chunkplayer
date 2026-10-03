@@ -14,6 +14,7 @@
         pause: `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg>`,
         loop: `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>`,
         volume: `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`,
+        opacity: `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><defs><clipPath id="clip-opacity-disc"><circle cx="12" cy="12" r="9"/></clipPath></defs><circle cx="12" cy="12" r="9"/><g clip-path="url(#clip-opacity-disc)" stroke-width="2.6"><path d="M1 5 19 23M5 1l18 18M9-3l18 18M-3 9l18 18"/></g></svg>`,
         markIn: `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H6v16h4M18 12H9M12 9l-3 3 3 3"/></svg>`,
         markOut: `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4v16h-4M6 12h9M12 9l3 3-3 3"/></svg>`,
         trimStart: `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M20 2h-8v20h8"/></svg>`,
@@ -32,6 +33,8 @@
         { position: 0.52, colour: '#8077a4' },
         { position: 1, colour: '#b27d73' }
     ];
+    const PANEL_OPACITY_KEY = 'chunkplayer.clipEditor.panelOpacity';
+    const DEFAULT_PANEL_OPACITY = 20;
 
     class PlyrClipExporter {
         constructor(player) {
@@ -55,6 +58,8 @@
             this.downloadUrl = null;
             this.completedExport = null;
             this.seekGeneration = 0;
+            this.frameStepQueue = [];
+            this.frameStepActive = false;
             this.refreshTimer = null;
             this.activeDrag = null;
             this.activeOverviewDrag = null;
@@ -69,6 +74,7 @@
             this.viewStart = 0;
             this.viewEnd = 1;
             this.frameRate = 30;
+            this.panelOpacity = this.loadPanelOpacity();
 
             this.boundSourceChange = () => this.queueSourceRefresh();
             this.boundPlaybackTick = () => this.handlePlaybackTick();
@@ -81,7 +87,17 @@
                 }
             };
             this.boundKeydown = event => {
-                if (event.key === 'Escape' && this.isOpen) this.close();
+                if (event.key !== 'Escape' || !this.isOpen) return;
+                if (this.elements?.opacityPopover && !this.elements.opacityPopover.hidden) {
+                    this.hideOpacityControl();
+                    this.elements.opacityButton.focus();
+                } else {
+                    this.close();
+                }
+            };
+            this.boundOutsidePointer = event => {
+                if (this.elements?.opacityPopover && !this.elements.opacityPopover.hidden
+                    && !this.elements.opacityPopover.parentElement.contains(event.target)) this.hideOpacityControl();
             };
 
             this.media.addEventListener('loadstart', this.boundSourceChange);
@@ -91,6 +107,7 @@
             this.media.addEventListener('play', this.boundPlaybackState);
             this.media.addEventListener('pause', this.boundPlaybackState);
             document.addEventListener('keydown', this.boundKeydown);
+            document.addEventListener('pointerdown', this.boundOutsidePointer);
             this.queueSourceRefresh();
         }
 
@@ -143,11 +160,51 @@
             this.elements = null;
         }
 
+        loadPanelOpacity() {
+            try {
+                const saved = localStorage.getItem(PANEL_OPACITY_KEY);
+                if (saved === null) return DEFAULT_PANEL_OPACITY;
+                const value = Number(saved);
+                return Number.isInteger(value) && value >= 0 && value <= 100
+                    ? value : DEFAULT_PANEL_OPACITY;
+            } catch {
+                return DEFAULT_PANEL_OPACITY;
+            }
+        }
+
+        setPanelOpacity(rawValue) {
+            const value = Number(rawValue);
+            if (!Number.isFinite(value)) return;
+            this.panelOpacity = Math.max(0, Math.min(100, Math.round(value)));
+            this.panel.style.setProperty('--clip-panel-opacity', (this.panelOpacity / 100).toString());
+            this.elements.opacitySlider.value = String(this.panelOpacity);
+            this.elements.opacityOutput.textContent = `${this.panelOpacity}%`;
+            try {
+                localStorage.setItem(PANEL_OPACITY_KEY, String(this.panelOpacity));
+            } catch {
+                // The control still works for this editor session when storage is unavailable.
+            }
+        }
+
+        toggleOpacityControl() {
+            const opening = this.elements.opacityPopover.hidden;
+            this.elements.opacityPopover.hidden = !opening;
+            this.elements.opacityButton.setAttribute('aria-expanded', String(opening));
+            if (opening) this.elements.opacitySlider.focus();
+        }
+
+        hideOpacityControl() {
+            if (!this.elements) return;
+            this.elements.opacityPopover.hidden = true;
+            this.elements.opacityButton.setAttribute('aria-expanded', 'false');
+        }
+
         buildPanel() {
             const panel = document.createElement('section');
             panel.className = 'clip-editor';
             panel.hidden = true;
             panel.setAttribute('aria-label', 'Clip editor');
+            panel.style.setProperty('--clip-panel-opacity', (this.panelOpacity / 100).toString());
             panel.innerHTML = `
                 <div class="clip-topbar">
                     <div class="clip-clock" aria-label="Current time and total duration">
@@ -200,6 +257,16 @@
                     <output data-clip-output="end" aria-label="Final included frame">00:00:00</output>
                 </div>
 
+                <div class="clip-opacity-control">
+                    <button type="button" class="clip-icon-button" data-clip="opacity" aria-label="Adjust editor background opacity" aria-expanded="false" aria-controls="clip-opacity-popover" title="Panel opacity">
+                        ${ICONS.opacity}<span class="clip-tooltip" role="tooltip">Panel opacity</span>
+                    </button>
+                    <div class="clip-opacity-popover" id="clip-opacity-popover" data-clip="opacity-popover" hidden>
+                        <label for="clip-opacity-slider">Panel opacity <output data-clip-output="opacity">${this.panelOpacity}%</output></label>
+                        <input id="clip-opacity-slider" data-clip="opacity-slider" type="range" min="0" max="100" step="1" value="${this.panelOpacity}" aria-label="Panel background opacity">
+                    </div>
+                </div>
+
                 <div class="clip-transport" aria-label="Clip transport controls">
                     <button type="button" class="clip-tool" data-clip="start" aria-label="Mark In at playhead" title="Mark In">
                         ${ICONS.markIn}<span class="clip-tooltip" role="tooltip">Mark In</span>
@@ -238,6 +305,10 @@
                 loop: panel.querySelector('[data-clip="loop"]'),
                 audio: panel.querySelector('[data-clip="audio"]'),
                 audioTooltip: panel.querySelector('[data-clip="audio"] .clip-tooltip'),
+                opacityButton: panel.querySelector('[data-clip="opacity"]'),
+                opacityPopover: panel.querySelector('[data-clip="opacity-popover"]'),
+                opacitySlider: panel.querySelector('[data-clip="opacity-slider"]'),
+                opacityOutput: panel.querySelector('[data-clip-output="opacity"]'),
                 play: panel.querySelector('[data-clip="play"]'),
                 progress: panel.querySelector('[data-clip="progress"]'),
                 progressBar: panel.querySelector('[data-clip="progress"] span'),
@@ -254,6 +325,8 @@
             panel.querySelector('[data-clip="play"]').addEventListener('click', () => this.togglePlayback());
             panel.querySelector('[data-clip="loop"]').addEventListener('click', () => this.toggleLoop());
             panel.querySelector('[data-clip="audio"]').addEventListener('click', () => this.toggleAudio());
+            this.elements.opacityButton.addEventListener('click', () => this.toggleOpacityControl());
+            this.elements.opacitySlider.addEventListener('input', event => this.setPanelOpacity(event.target.value));
             panel.querySelector('[data-clip="start"]').addEventListener('click', () => this.setMarker('start'));
             panel.querySelector('[data-clip="end"]').addEventListener('click', () => this.setMarker('end'));
             panel.querySelector('[data-clip="export"]').addEventListener('click', () => this.export());
@@ -378,9 +451,12 @@
             this.isBusy = false;
             this.loopRestartPending = false;
             this.isExporting = false;
+            this.frameStepQueue.length = 0;
+            this.seekGeneration += 1;
             this.container.classList.remove('clip-editor-open');
             document.body.classList.remove('clip-editor-active', 'clip-timeline-dragging');
             if (this.panel) this.panel.hidden = true;
+            this.hideOpacityControl();
             clearTimeout(this.statusTimer);
             this.statusTimer = null;
             this.revokeDownload();
@@ -414,9 +490,13 @@
             if (kind === 'start') {
                 this.activeDrag.time = start;
                 this.activeDrag.grabOffset = pointerTime - start;
+                this.activeDrag.fixedSample = this.currentSample;
+                this.activeDrag.fixedPlayhead = this.currentSample?.timestamp ?? this.media.currentTime;
             } else if (kind === 'end') {
                 this.activeDrag.time = endBoundary;
                 this.activeDrag.grabOffset = pointerTime - endBoundary;
+                this.activeDrag.fixedSample = this.currentSample;
+                this.activeDrag.fixedPlayhead = this.currentSample?.timestamp ?? this.media.currentTime;
             } else if (kind === 'segment') {
                 this.activeDrag.duration = endBoundary - start;
                 this.activeDrag.grabOffset = this.clamp(pointerTime - start, 0, this.activeDrag.duration);
@@ -457,7 +537,7 @@
                 );
                 this.activeDrag.time = this.clamp(rawTime, minimum, maximum);
                 previewTime = this.activeDrag.time;
-                this.renderTimelineDraft(this.activeDrag.time, endBoundary, previewTime);
+                this.renderTimelineDraft(this.activeDrag.time, endBoundary, this.activeDrag.fixedPlayhead);
             } else if (kind === 'end') {
                 const { minimum, maximum } = ClipExportService.endHandleBounds(
                     this.startSample.timestamp,
@@ -465,7 +545,7 @@
                 );
                 this.activeDrag.time = this.clamp(rawTime, minimum, maximum);
                 previewTime = Math.max(this.startSample.timestamp, this.activeDrag.time - 0.000001);
-                this.renderTimelineDraft(this.startSample.timestamp, this.activeDrag.time, previewTime);
+                this.renderTimelineDraft(this.startSample.timestamp, this.activeDrag.time, this.activeDrag.fixedPlayhead);
             } else if (kind === 'segment') {
                 const draft = ClipExportService.repositionSelectionFromStart(
                     rawTime - this.activeDrag.grabOffset,
@@ -527,7 +607,9 @@
                     : drag.time;
                 const sample = await this.session.resolveSample(sampleTime);
                 await this.applyMarker(drag.kind, sample, { adjustOther: false });
-                await this.seekToSample(drag.kind === 'start' ? this.startSample : this.endSample, { pause: false });
+                const preservedSample = drag.fixedSample
+                    || await this.session.resolveSample(drag.fixedPlayhead);
+                await this.seekToSample(preservedSample, { pause: false });
                 this.setStatus('');
             } catch (error) {
                 this.setStatus(error.message, true);
@@ -690,21 +772,31 @@
             this.elements.playhead.textContent = this.formatTime(playheadTime);
         }
 
-        async stepFrame(direction) {
+        stepFrame(direction) {
             if (!this.currentSample || this.isExporting) return;
-            const operation = ++this.seekGeneration;
+            this.frameStepQueue.push(direction);
+            void this.processFrameSteps();
+        }
+
+        async processFrameSteps() {
+            if (this.frameStepActive) return;
+            this.frameStepActive = true;
             this.media.pause();
-            this.setBusy(true);
             try {
-                const exactCurrent = await this.session.resolveSample(this.media.currentTime);
-                const sample = await this.session.getAdjacentFrame(exactCurrent.timestamp, direction);
-                if (operation !== this.seekGeneration) return;
-                await this.seekToSample(sample, { pause: false });
+                while (this.frameStepQueue.length && this.isOpen && !this.isExporting) {
+                    const direction = this.frameStepQueue.shift();
+                    const sample = await this.session.getAdjacentFrame(this.currentSample.timestamp, direction);
+                    await this.seekToSample(sample, { pause: false, waitForSeek: false });
+                }
                 this.setStatus('');
             } catch (error) {
+                this.frameStepQueue.length = 0;
                 this.setStatus(error.message, true);
             } finally {
-                this.setBusy(false);
+                this.frameStepActive = false;
+                if (this.frameStepQueue.length && this.isOpen && !this.isExporting) {
+                    void this.processFrameSteps();
+                }
             }
         }
 
@@ -721,10 +813,14 @@
             }
         }
 
-        async seekToSample(sample, { pause = true } = {}) {
+        async seekToSample(sample, { pause = true, waitForSeek = true } = {}) {
             if (pause) this.media.pause();
             this.currentSample = sample;
-            await this.seekMedia(sample.timestamp);
+            if (waitForSeek) {
+                await this.seekMedia(sample.timestamp);
+            } else {
+                this.media.currentTime = this.clamp(sample.timestamp, 0, this.media.duration || sample.timestamp);
+            }
             this.updatePlayhead(sample.timestamp);
         }
 
@@ -1416,6 +1512,7 @@
             this.media.removeEventListener('play', this.boundPlaybackState);
             this.media.removeEventListener('pause', this.boundPlaybackState);
             document.removeEventListener('keydown', this.boundKeydown);
+            document.removeEventListener('pointerdown', this.boundOutsidePointer);
             this.removeControl();
         }
     }

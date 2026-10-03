@@ -12,6 +12,7 @@ const adminService = fs.readFileSync(path.join(projectRoot, 'services', 'adminSe
 const mainStyles = fs.readFileSync(path.join(projectRoot, 'style.css'), 'utf8');
 const index = fs.readFileSync(path.join(projectRoot, 'index.html'), 'utf8');
 const apiService = fs.readFileSync(path.join(projectRoot, 'services', 'apiService.js'), 'utf8');
+const { AudioService } = require('../services/audioService.js');
 
 test('clip editor exposes a full overview plus separate In, Out, and CTI drag controls', () => {
     assert.match(plugin, /data-clip="overview"/);
@@ -101,7 +102,40 @@ test('mobile editor stays compact, bottom-mounted, and touch enabled', () => {
     assert.match(styles, /max-height:\s*200px/);
     assert.match(styles, /max-width:\s*760px/);
     assert.match(styles, /orientation:\s*landscape/);
-    assert.doesNotMatch(styles, /left:\s*auto/);
+    assert.match(styles, /\.clip-editor\s*\{[\s\S]*?left:\s*0;/);
+});
+
+test('panel background opacity defaults to 20 percent and has a persistent accessible slider', () => {
+    assert.match(styles, /--clip-panel:\s*rgba\(15, 18, 25, var\(--clip-panel-opacity, 0\.2\)\)/);
+    assert.match(styles, /background:\s*var\(--clip-panel\)/);
+    assert.match(plugin, /DEFAULT_PANEL_OPACITY = 20/);
+    assert.match(plugin, /data-clip="opacity"[^>]*aria-expanded="false"[^>]*aria-controls="clip-opacity-popover"/);
+    assert.match(plugin, /data-clip="opacity-slider" type="range" min="0" max="100"/);
+    assert.match(plugin, /localStorage\.getItem\(PANEL_OPACITY_KEY\)/);
+    assert.match(plugin, /localStorage\.setItem\(PANEL_OPACITY_KEY, String\(this\.panelOpacity\)\)/);
+    assert.match(plugin, /this\.elements\.opacityOutput\.textContent = `\$\{this\.panelOpacity\}%`/);
+    assert.match(styles, /\.clip-opacity-popover\s*\{[\s\S]*?background:\s*rgba\(15, 18, 25, 0\.96\)/);
+});
+
+test('opacity icon sits at bottom left with a hatched transparency disc', () => {
+    assert.match(plugin, /<div class="clip-time-row">[\s\S]*?<div class="clip-opacity-control">[\s\S]*?<div class="clip-transport"/);
+    assert.match(plugin, /opacity: `<svg[^`]*<clipPath id="clip-opacity-disc">[^`]*<g clip-path="url\(#clip-opacity-disc\)"/);
+    assert.match(styles, /\.clip-opacity-control\s*\{\s*position:\s*absolute;\s*bottom:[^;]+;\s*left:/);
+    assert.match(styles, /\.clip-opacity-popover\s*\{\s*position:\s*absolute;\s*left:\s*0;/);
+});
+
+test('landscape keeps transport centered in the editor and stacks actions when space is tight', () => {
+    assert.match(styles, /@media screen and \(orientation: landscape\)\s*\{[\s\S]*?\.clip-topbar\s*\{\s*display:\s*contents;/);
+    assert.match(styles, /@media screen and \(orientation: landscape\)\s*\{[\s\S]*?\.clip-clock\s*\{\s*display:\s*none;/);
+    assert.match(styles, /grid-template-columns:\s*minmax\(0, 1fr\) auto minmax\(0, 1fr\)/);
+    assert.match(styles, /\.clip-opacity-control\s*\{\s*position:\s*relative;[\s\S]*?grid-column:\s*1;\s*grid-row:\s*4;/);
+    assert.match(styles, /\.clip-transport\s*\{\s*grid-column:\s*2;\s*grid-row:\s*4;\s*justify-self:\s*center;/);
+    assert.match(styles, /\.clip-secondary-actions\s*\{\s*grid-column:\s*3;\s*grid-row:\s*4;/);
+    assert.match(styles, /@media screen and \(orientation: landscape\) and \(max-width: 700px\)/);
+    assert.match(styles, /\.clip-transport\s*\{\s*grid-column:\s*1 \/ -1;/);
+    assert.match(styles, /\.clip-secondary-actions\s*\{\s*grid-column:\s*2;\s*grid-row:\s*5;/);
+    assert.match(index, /clip-export\.css\?v=centered-clip-transport-20261003/);
+    assert.match(index, /plyr-plugin-clip-export\.js\?v=opacity-control-left-20261003/);
 });
 
 test('completed normal-movie clips are archived silently without changing delivery actions', () => {
@@ -170,6 +204,23 @@ test('trim clicks remain stable and playback uses exact frame-aware loop monitor
     assert.match(plugin, /seekToSample\(this\.startSample/);
 });
 
+test('frame buttons queue repeated taps without waiting for Chrome seeked events', () => {
+    const stepHandler = plugin.match(/stepFrame\(direction\)\s*\{[\s\S]*?\n        \}/)?.[0] || '';
+    const queueHandler = plugin.match(/async processFrameSteps\(\)\s*\{[\s\S]*?\n        \}/)?.[0] || '';
+    assert.match(stepHandler, /this\.frameStepQueue\.push\(direction\)/);
+    assert.match(queueHandler, /while \(this\.frameStepQueue\.length/);
+    assert.match(queueHandler, /this\.currentSample\.timestamp/);
+    assert.match(queueHandler, /waitForSeek:\s*false/);
+    assert.doesNotMatch(queueHandler, /setBusy\(true\)/);
+});
+
+test('trim bracket drags preview video without relocating the playhead', () => {
+    assert.match(plugin, /this\.activeDrag\.fixedSample = this\.currentSample/);
+    assert.match(plugin, /renderTimelineDraft\(this\.activeDrag\.time, endBoundary, this\.activeDrag\.fixedPlayhead\)/);
+    assert.match(plugin, /renderTimelineDraft\(this\.startSample\.timestamp, this\.activeDrag\.time, this\.activeDrag\.fixedPlayhead\)/);
+    assert.match(plugin, /const preservedSample = drag\.fixedSample[\s\S]*?seekToSample\(preservedSample/);
+});
+
 test('finishing an overview scrub leaves both CTIs on the resolved segment start', () => {
     const handler = plugin.match(/async endOverviewDrag\(event\)\s*\{[\s\S]*?\n        \}/)?.[0] || '';
     assert.match(handler, /await this\.seekToSample\(this\.startSample/);
@@ -190,6 +241,52 @@ test('the precision rail continuously crops and enlarges the overview colour map
 test('clip editing taps cannot increment or carry into the Morb multiclick trigger', () => {
     assert.match(app, /classList\.contains\('clip-editor-active'\)/);
     assert.match(app, /tapCount = 0;\s*firstTapTime = 0;\s*return;/);
+});
+
+test('mobile Morb retains its ten-click threshold and preloads the hardcoded Kevin sound', () => {
+    const audioService = fs.readFileSync(path.join(projectRoot, 'services', 'audioService.js'), 'utf8');
+    assert.match(app, /tapCount === 10/);
+    assert.match(app, /prepareMorbiusSound\(\)/);
+    assert.match(audioService, /getMorbiusSoundUrl\(\)\s*\{\s*return 'audio\/kevin\.mp3';\s*\}/);
+    assert.match(audioService, /audio\.preload = 'auto'/);
+    assert.match(audioService, /audio\.currentTime = 0/);
+});
+
+test('Morb plays the local Kevin sound without movie API configuration', async () => {
+    const originalDocument = global.document;
+    let loadCount = 0;
+    let playCount = 0;
+    const audio = {
+        src: 'audio/cliff.mp3',
+        currentTime: 4,
+        getAttribute(name) {
+            return name === 'src' ? this.src : null;
+        },
+        load() {
+            loadCount += 1;
+        },
+        play() {
+            playCount += 1;
+            return Promise.resolve();
+        }
+    };
+    global.document = {
+        getElementById(id) {
+            return id === 'morbius-sound' ? audio : null;
+        }
+    };
+
+    try {
+        const service = new AudioService();
+        service.prepareMorbiusSound();
+        service.playMorbiusSound();
+        assert.equal(audio.src, 'audio/kevin.mp3');
+        assert.equal(audio.currentTime, 0);
+        assert.equal(loadCount, 1);
+        assert.equal(playCount, 1);
+    } finally {
+        global.document = originalDocument;
+    }
 });
 
 test('clip control mounts before source validation and validates lazily when opened', () => {

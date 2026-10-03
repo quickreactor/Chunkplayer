@@ -35,6 +35,24 @@ class AudioService {
         this.sounds = sounds;
     }
 
+    getMorbiusSoundUrl() {
+        return 'audio/kevin.mp3';
+    }
+
+    /**
+     * Load the punishment sound before the easter egg is invoked. Mobile
+     * browsers are more reliable when the final tap only needs to play it.
+     */
+    prepareMorbiusSound() {
+        const audio = document.getElementById("morbius-sound");
+        const soundUrl = this.getMorbiusSoundUrl();
+        if (!audio || !soundUrl) return;
+
+        if (audio.getAttribute('src') !== soundUrl) audio.src = soundUrl;
+        audio.preload = 'auto';
+        audio.load();
+    }
+
     /**
      * Play dice roll sound
      */
@@ -99,10 +117,17 @@ class AudioService {
      */
     playMorbiusSound() {
         const audio = document.getElementById("morbius-sound");
-        if (CONFIG.movieData && CONFIG.movieData.punishmentMovie) {
-            const configuredSound = CONFIG.movieData.punishmentMovie.sound;
-            audio.src = configuredSound === 'audio/joker.mp3' ? 'audio/kevin.mp3' : configuredSound;
-            audio.play();
+        const soundUrl = this.getMorbiusSoundUrl();
+        if (!audio || !soundUrl) return;
+
+        if (audio.getAttribute('src') !== soundUrl) {
+            audio.src = soundUrl;
+            audio.load();
+        }
+        audio.currentTime = 0;
+        const playback = audio.play();
+        if (playback && typeof playback.catch === 'function') {
+            playback.catch(error => console.info('Punishment sound could not play:', error.message));
         }
     }
 

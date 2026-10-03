@@ -97,7 +97,11 @@ class VideoPlaybackUseCase {
         if (this.onShowAdmin) this.onShowAdmin();
 
         this.dom.setText('dayCountDisplay', `/ ${punishmentMovie.chunks.length}`);
-        this.dom.setText('epTitle', (punishmentMovie.titles[punishmentMovie.pointer - 1] || punishmentMovie.titles[0]));
+        const sourceTitle = punishmentMovie.titles[punishmentMovie.pointer - 1] || punishmentMovie.titles[0];
+        const displayTitle = sourceTitle?.trim().toLowerCase() === 'peter'
+            ? "It's Petering Time"
+            : sourceTitle;
+        this.dom.setText('epTitle', displayTitle);
         this.dom.setText('numberDisplay', currentMorbCount);
         this.posters.setSource(this.dom.elements.todaysPoster, punishmentMovie.posterUrl, 'high');
         this.dom.elements.chunkSelector.style.pointerEvents = "none";

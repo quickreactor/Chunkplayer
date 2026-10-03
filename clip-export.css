@@ -22,7 +22,7 @@
 }
 
 .clip-editor {
-    --clip-panel: rgba(15, 18, 25, 0.98);
+    --clip-panel: rgba(15, 18, 25, var(--clip-panel-opacity, 0.2));
     --clip-overview: #6fa6d8;
     --clip-selection: #4f8cc9;
     --clip-trim: #f4f7fb;
@@ -102,6 +102,43 @@
 .clip-secondary-actions {
     height: 36px;
     gap: 0;
+}
+
+.clip-opacity-control {
+    position: absolute;
+    bottom: max(5px, env(safe-area-inset-bottom));
+    left: max(8px, env(safe-area-inset-left));
+    width: 44px;
+    height: 44px;
+}
+
+.clip-opacity-popover {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 8px);
+    z-index: 30;
+    box-sizing: border-box;
+    width: 190px;
+    padding: 10px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 6px;
+    background: rgba(15, 18, 25, 0.96);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+}
+
+.clip-opacity-popover label {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    white-space: nowrap;
+}
+
+.clip-opacity-popover input {
+    display: block;
+    width: 100%;
+    margin: 0;
+    accent-color: var(--clip-overview);
 }
 
 .clip-icon-button,
@@ -588,6 +625,10 @@ body.clip-editor-active .admin-section {
         gap: 0;
     }
 
+    .clip-opacity-control {
+        left: max(3px, env(safe-area-inset-left));
+    }
+
     .clip-clock {
         gap: 3px;
         font-size: 10px;
@@ -603,6 +644,71 @@ body.clip-editor-active .admin-section {
         left: 0;
         width: 100%;
         max-height: 200px;
+    }
+}
+
+@media screen and (orientation: landscape) {
+    .clip-editor {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    }
+
+    .clip-topbar {
+        display: contents;
+    }
+
+    .clip-clock {
+        display: none;
+    }
+
+    .clip-overview,
+    .clip-timeline,
+    .clip-time-row {
+        grid-column: 1 / -1;
+    }
+
+    .clip-overview { grid-row: 1; }
+    .clip-timeline { grid-row: 2; }
+    .clip-time-row { grid-row: 3; }
+
+    .clip-opacity-control {
+        position: relative;
+        bottom: auto;
+        left: auto;
+        grid-column: 1;
+        grid-row: 4;
+    }
+
+    .clip-transport {
+        grid-column: 2;
+        grid-row: 4;
+        justify-self: center;
+    }
+
+    .clip-secondary-actions {
+        grid-column: 3;
+        grid-row: 4;
+        height: 44px;
+        justify-content: flex-end;
+    }
+}
+
+@media screen and (orientation: landscape) and (max-width: 700px) {
+    .clip-editor {
+        grid-template-columns: 44px minmax(0, 1fr);
+    }
+
+    .clip-transport {
+        grid-column: 1 / -1;
+    }
+
+    .clip-opacity-control {
+        grid-row: 5;
+    }
+
+    .clip-secondary-actions {
+        grid-column: 2;
+        grid-row: 5;
     }
 }
 
