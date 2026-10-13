@@ -600,6 +600,15 @@ option {
     overflow: hidden;
 }
 
+#todays-poster-container.poster-materialize {
+    animation: poster-materialize 650ms ease-out 1s both;
+}
+
+@keyframes poster-materialize {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
 #todays-poster {
     /* border-radius: 12px; */
     width: 100%;
@@ -2014,6 +2023,10 @@ option {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    #todays-poster-container.poster-materialize {
+        animation: none;
+    }
+
     .poster-eyedropper-loupe {
         transition: none;
     }

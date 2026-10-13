@@ -32,10 +32,12 @@ class VideoPlaybackUseCase {
      * @param {Array} chunkArray - Array of chunk URLs
      * @param {Array} titleArray - Array of chunk titles
      * @param {boolean} isFirst - Is this the first video after roll
+     * @param {boolean} revealPoster - Restart the delayed play-screen poster reveal
      */
-    async playNormalChunk(movie, chunkArray, titleArray, isFirst = false) {
+    async playNormalChunk(movie, chunkArray, titleArray, isFirst = false, revealPoster = true) {
         console.log("Playing normal chunk");
 
+        if (revealPoster) this.dom.prepareTodaysPosterReveal();
         this.dom.show('videoContainer');
         this.dom.hide('timerContainer');
         this.dom.hide('sundayDiv');
@@ -80,6 +82,7 @@ class VideoPlaybackUseCase {
     async playPunishmentChunk(punishmentMovie, isFirst = false) {
         document.title = `${punishmentMovie.name} Chunk Player`;
         this.dom.changeFavicon(punishmentMovie.faviconUrl);
+        this.dom.prepareTodaysPosterReveal();
 
         let currentMorbCount = punishmentMovie.pointer;
         this.dom.elements.videoPlayer.src = punishmentMovie.chunks[currentMorbCount - 1];
@@ -124,6 +127,7 @@ class VideoPlaybackUseCase {
      */
     async playCriticalSuccessSequence(rewardMovie, normalMovie, chunkArray, titleArray, isFirst = false) {
         console.log("CRITICAL SUCCESS! Playing reward sequence...");
+        this.dom.prepareTodaysPosterReveal();
 
         const playerElement = this.dom.elements.videoPlayer;
         const rewardMoviePointer = Number(rewardMovie.pointer) || 1;
@@ -161,7 +165,7 @@ class VideoPlaybackUseCase {
             console.log("Reward intro ended. Loading normal chunk...");
 
             // Load the standard daily video
-            this.playNormalChunk(normalMovie, chunkArray, titleArray, false);
+            this.playNormalChunk(normalMovie, chunkArray, titleArray, false, false);
 
             // --- Phase 2: Play Normal Daily Chunk ---
 

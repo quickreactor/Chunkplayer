@@ -37,6 +37,7 @@ class DOMService {
             poster2: document.getElementById("poster-image-2"),
             jokerTiltControl: document.getElementById("joker-tilt-control"),
             todaysPoster: document.querySelector("#todays-poster"),
+            todaysPosterContainer: document.getElementById("todays-poster-container"),
             rollButton: document.getElementById("roll-button"),
             deyeIdleVideo: document.getElementById("deye-idle"),
             deyeHoverVideo: document.getElementById("deye-hover"),
@@ -253,6 +254,18 @@ class DOMService {
             element = this.elements[element];
         }
         element.style.display = "none";
+    }
+
+    /**
+     * Restart the delayed poster reveal whenever the playback screen opens.
+     */
+    prepareTodaysPosterReveal() {
+        const posterContainer = this.elements.todaysPosterContainer;
+        if (!posterContainer) return;
+
+        posterContainer.classList.remove('poster-materialize');
+        void posterContainer.offsetWidth;
+        posterContainer.classList.add('poster-materialize');
     }
 
     /**
