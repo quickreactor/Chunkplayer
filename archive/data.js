@@ -1,6 +1,6 @@
 /* Canonical local research data. Worker history may augment dates when served over HTTP. */
 window.CHUNKPLAYER_ARCHIVE = {
-  generated: "2026-09-23",
+  generated: "2026-10-31",
   movieStartHistoryUrl: "https://chunkplayerneo.quickreactor.workers.dev/movie-start-history",
   chooserByMovie: {
     "unfrosted": "barnaby",
@@ -40,7 +40,9 @@ window.CHUNKPLAYER_ARCHIVE = {
     "cherry-2000": "robert",
     "from-beyond": "tom",
     "mockbuster": "barnaby",
-    "the-running-man": "robert"
+    "the-running-man": "robert",
+    "war": "tom",
+    "nirvanna-the-band-the-show-the-movie": "barnaby"
   },
   timelineEvents: [
     {
@@ -514,6 +516,26 @@ window.CHUNKPLAYER_ARCHIVE = {
       ]
     },
     {
+      id: "war", workerName: "war", title: "War of the Worlds", alternateTitles: [], type: "film", releaseYear: 2025,
+      watchedDate: "2026-09-24", dateConfidence: "confirmed", category: "normal", chunkCount: null,
+      runtime: 91, genres: ["Science Fiction", "Thriller"], poster: "https://image.tmdb.org/t/p/w775/yvirUYrva23IudARHn3mMGVxWqM.jpg",
+      directors: ["Rich Lee"], producers: ["Patrick Aiello", "Timur Bekmambetov", "Justin Diener", "Max Reiner", "Adam Sidman", "Joe Wicker"], writers: ["Marc Hyman", "Kenny Golde"],
+      cast: ["Ice Cube", "Eva Longoria", "Clark Gregg", "Iman Benson", "Henry Hunter Hall", "Devon Bostick"],
+      synopsis: "A Homeland Security surveillance analyst watches every screen in America, until an unknown entity attacks the world's data and he starts to suspect his own government is keeping the truth from everyone.",
+      trivia: ["The film is a screen-life thriller, told entirely through the devices and cameras on Will Radford's desk.", "Ice Cube plays a security analyst who watches the alien invasion through government surveillance feeds.", "Timur Bekmambetov, the producer behind screen-life thrillers like Searching, produced the film."],
+      sources: sourceSet("https://www.themoviedb.org/movie/755898-war-of-the-worlds", "https://www.imdb.com/title/tt13186306/", "https://en.wikipedia.org/wiki/War_of_the_Worlds_(2025_film)")
+    },
+    {
+      id: "nirvanna-the-band-the-show-the-movie", workerName: "nirvanna", title: "Nirvanna the Band the Show the Movie", alternateTitles: [], type: "film", releaseYear: 2026,
+      watchedDate: "2026-10-13", dateConfidence: "confirmed", category: "normal", chunkCount: null,
+      runtime: 100, genres: ["Comedy", "Science Fiction", "Adventure"], poster: "https://image.tmdb.org/t/p/w775/sm5TGX8WbnCd9Uo26cLyTxVwA1n.jpg",
+      directors: ["Matt Johnson"], producers: ["Matt Greyson", "Matthew Miller", "Jared Raab", "Adrian Love", "Kate Parkes", "Sydney Lloyd"], writers: ["Matt Johnson", "Jay McCarrol", "Matthew Miller", "Jared Raab", "Curt Lobb", "Matt Greyson"],
+      cast: ["Matt Johnson", "Jay McCarrol", "Ben Petrie", "Ethan Eng", "Michael Scott", "Jared Raab"],
+      synopsis: "When their plan to book a show at the Rivoli goes horribly wrong, Matt and Jay accidentally travel back to the year 2008.",
+      trivia: ["The movie is a feature-length continuation of the cult web series Nirvanna the Band the Show.", "Matt Johnson and Jay McCarrol play fictional versions of themselves scheming to get a TV show booking.", "The film premiered in 2026 and the players' five-minute chunks matched its brisk runtime."],
+      sources: sourceSet("https://www.themoviedb.org/movie/1154538-nirvanna-the-band-the-show-the-movie", "https://www.imdb.com/title/tt35522483/", "https://en.wikipedia.org/wiki/Nirvanna_the_Band_the_Show")
+    },
+    {
       id: "morbius", title: "Morbius", alternateTitles: [], type: "film", releaseYear: 2022,
       watchedDate: null, punishmentStartDate: "2024-05-07", dateConfidence: "confirmed", category: "punishment", chunkCount: null,
       runtime: 104, genres: ["Superhero", "Horror"], poster: "assets/posters/morbius.jpg",
@@ -548,7 +570,7 @@ window.CHUNKPLAYER_ARCHIVE = {
     },
     {
       id: "peter-five-eight", workerName: "peter", title: "Peter Five Eight", alternateTitles: ["Peter 5 Eight"], type: "film", releaseYear: 2024,
-      watchedDate: null, punishmentStartDate: "2026-09-23", dateConfidence: "estimated", category: "punishment", chunkCount: 20,
+      watchedDate: null, punishmentStartDate: "2026-10-21", dateConfidence: "confirmed", category: "punishment", chunkCount: 20,
       runtime: 100, genres: ["Thriller", "Comedy", "Crime"], poster: "assets/posters/peter-five-eight.jpg",
       directors: ["Michael Zaiko Hall"], producers: ["Chavez Fred", "Michael Zaiko Hall", "Jet Jandreau", "John Lerchen"], writers: ["Michael Zaiko Hall"],
       cast: ["Kevin Spacey", "Rebecca De Mornay", "Jet Jandreau", "Jake Weber", "Michael Emery"],

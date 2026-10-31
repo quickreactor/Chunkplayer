@@ -863,6 +863,16 @@
         node.x = startX + index * spacing;
         return;
       }
+      const tail = anchors.at(-1);
+      if (dateValue(timelineDate(node)) >= dateValue(tail)) {
+        // Punishments newer than the newest daily anchor keep their own spacing
+        // past the end of the daily track instead of stacking on its tail node.
+        const pastTail = punishmentNodes
+          .filter(other => dateValue(timelineDate(other)) >= dateValue(tail));
+        const position = pastTail.indexOf(node);
+        node.x = tail.x + spacing * (position >= 0 ? position + 1 : pastTail.length);
+        return;
+      }
       node.x = timelineXForDate(timelineDate(node), anchors, spacing, false);
     });
   }
