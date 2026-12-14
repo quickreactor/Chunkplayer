@@ -106,7 +106,9 @@ class ChunkPlayerApp {
                     timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
                     const fetchUrl = `${CONFIG.api.baseUrl}/get-daily-data`;
-                    fetchStart = performance.now();
+                    // Keep diagnostics independent of the Performance API so a
+                    // browser quirk cannot prevent the daily-data request.
+                    fetchStart = new Date().getTime();
 
                     console.log(`🌐 [Attempt ${i + 1}/${retries}] Fetching from: ${fetchUrl}`);
                     console.log(`⏱️ Timeout set to ${timeoutMs}ms for this attempt`);
@@ -117,7 +119,7 @@ class ChunkPlayerApp {
                         credentials: 'omit'
                     });
 
-                    const fetchDuration = Math.round(performance.now() - fetchStart);
+                    const fetchDuration = Math.round(new Date().getTime() - fetchStart);
                     clearTimeout(timeoutId);
                     timeoutId = null;
 
@@ -131,7 +133,7 @@ class ChunkPlayerApp {
                 } catch (fetchError) {
                     if (timeoutId) clearTimeout(timeoutId);
 
-                    const attemptDuration = fetchStart ? Math.round(performance.now() - fetchStart) + 'ms' : 'unknown';
+                    const attemptDuration = fetchStart ? Math.round(new Date().getTime() - fetchStart) + 'ms' : 'unknown';
 
                     lastError = fetchError;
 

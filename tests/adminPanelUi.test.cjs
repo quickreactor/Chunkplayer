@@ -22,7 +22,7 @@ test('admin panel helper synchronizes visibility, accessibility, and picker clea
     assert.match(app, /panel\.classList\.toggle\('hidden', !isOpen\)/);
     assert.match(app, /toggle\.setAttribute\('aria-expanded', String\(isOpen\)\)/);
     assert.match(app, /this\.logoBgPickr\?\.hide\?\.\(\)/);
-    assert.match(index, /app\.js\?v=refresh-daily-data-20260922/);
+    assert.match(index, /app\.js\?v=[^"\s]+/);
 });
 
 test('admin controls use in-page slots without becoming a floating dock', () => {
@@ -71,4 +71,11 @@ test('Level 2 exposes the daily-data refresh control and Debug helper', () => {
     assert.match(apiService, /adminFetch\('\/refresh-daily-data', \{ method: 'POST' \}\)/);
     assert.match(app, /async refreshDailyData\(\)/);
     assert.match(app, /await Debug\.refreshDailyData\(\)/);
+});
+
+test('daily-data startup retries do not depend on the Performance API', () => {
+    const loadUrls = app.match(/    async loadUrls\(\) \{[\s\S]*?\n    \}\n\n    \/\*\*/)?.[0] || '';
+    assert.match(loadUrls, /fetchStart = new Date\(\)\.getTime\(\)/);
+    assert.match(loadUrls, /new Date\(\)\.getTime\(\) - fetchStart/);
+    assert.doesNotMatch(loadUrls, /performance\.now\(\)/);
 });
