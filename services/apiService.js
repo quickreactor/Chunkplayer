@@ -240,7 +240,7 @@ class ApiService {
                 method: 'POST'
             });
             const result = await response.json();
-            console.log('✅ Punishment reported, new pointer:', result.punishmentPointer);
+            console.log('✅ Punishment reported, played chunk:', result.pointer);
             return result;
         } catch (error) {
             console.error('❌ Failed to report punishment:', error);

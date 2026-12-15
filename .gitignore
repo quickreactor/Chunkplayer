@@ -5,7 +5,9 @@ _archive/
 docs/clip-export-storage-cors.md
 
 # Worker development
-worker/
+worker/rollback/
+worker/npx
+worker/.wrangler-config/
 worker/.dev.vars
 worker/node_modules/
 worker/.wrangler/
