@@ -707,8 +707,12 @@ option {
     }
 
     #roll-button {
-        width: 4vh;
-        height: 4vh;
+        /* Size the die as a fixed ratio of the poster height (see
+           .poster-image: height min(80vh, 50vw)) so it matches the portrait
+           look in landscape too. Plain 4vh collapsed to a speck when the
+           phone was rotated because vh is small in landscape. */
+        width: min(13.6vh, 8.5vw);
+        height: min(13.6vh, 8.5vw);
         font-size: 2vw;
     }
 
