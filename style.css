@@ -860,6 +860,11 @@ option {
     outline-offset: 3px;
 }
 
+.source-link-icon {
+    width: 22px;
+    height: 22px;
+}
+
 .archive-map-link span {
     color: inherit;
     font-family: Arial, sans-serif;

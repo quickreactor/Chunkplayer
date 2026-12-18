@@ -73,6 +73,57 @@ test('Level 2 exposes the daily-data refresh control and Debug helper', () => {
     assert.match(app, /await Debug\.refreshDailyData\(\)/);
 });
 
+test('source link button sits beside Settings and Chunkiverse with a chain-link icon', () => {
+    const domService = fs.readFileSync(path.join(projectRoot, 'services', 'domService.js'), 'utf8');
+    const styles = fs.readFileSync(path.join(projectRoot, 'style.css'), 'utf8');
+
+    assert.match(index, /<button id="source-link-btn" class="admin-icon-button source-link-button" type="button"\s+aria-label="Copy video source link" title="Source link">/);
+    assert.match(index, /class="source-link-icon"[\s\S]*?d="M10 13a5 5 0 0 0 7\.54\.54l3-3/);
+    assert.match(index, /archive-map-link[\s\S]*?<\/a>\s*<button id="source-link-btn"/);
+    assert.match(styles, /\.source-link-icon\s*\{[\s\S]*?width:\s*22px/);
+    assert.match(domService, /sourceLinkBtn: document\.getElementById\("source-link-btn"\)/);
+    assert.match(domService, /video\.addEventListener\(eventName, sync\)/);
+    assert.match(domService, /attributeFilter:\s*\['src'\]/);
+});
+
+test('source link copies the player current source and tracks src updates', async () => {
+    const vm = require('node:vm');
+    const domService = fs.readFileSync(path.join(projectRoot, 'services', 'domService.js'), 'utf8');
+    const extract = name => domService.match(
+        new RegExp(`    (?:async )?${name}\\([^)]*\\) \\{[\\s\\S]*?\\n    \\}`)
+    )[0];
+    const methods = ['getCurrentSourceUrl', 'syncSourceLink', 'copyVideoSourceLink', 'copyTextToClipboard']
+        .map(extract).join(',\n');
+
+    let copied = null;
+    const toasts = [];
+    const video = { currentSrc: 'https://cdn.example.test/movie.mp4', src: 'https://cdn.example.test/movie.mp4' };
+    const controls = vm.runInNewContext(`({ ${methods} })`, {
+        navigator: { clipboard: { writeText: async text => { copied = text; } } }
+    });
+    controls.elements = { videoPlayer: video, sourceLinkBtn: {} };
+    controls.currentSourceUrl = '';
+    controls.showToast = (message, type) => toasts.push([message, type]);
+
+    controls.syncSourceLink();
+    assert.equal(controls.currentSourceUrl, video.currentSrc);
+    assert.equal(await controls.copyVideoSourceLink(), true);
+    assert.equal(copied, 'https://cdn.example.test/movie.mp4');
+    assert.deepEqual(toasts.at(-1), ['Video source link copied.', 'success']);
+
+    video.currentSrc = 'https://cdn.example.test/next.mp4';
+    video.src = video.currentSrc;
+    controls.syncSourceLink();
+    assert.equal(await controls.copyVideoSourceLink(), true);
+    assert.equal(copied, 'https://cdn.example.test/next.mp4');
+
+    video.currentSrc = '';
+    video.src = '';
+    controls.syncSourceLink();
+    assert.equal(await controls.copyVideoSourceLink(), false);
+    assert.deepEqual(toasts.at(-1), ['No video source to copy yet.', 'error']);
+});
+
 test('daily-data startup retries do not depend on the Performance API', () => {
     const loadUrls = app.match(/    async loadUrls\(\) \{[\s\S]*?\n    \}\n\n    \/\*\*/)?.[0] || '';
     assert.match(loadUrls, /fetchStart = new Date\(\)\.getTime\(\)/);

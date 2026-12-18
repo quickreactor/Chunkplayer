@@ -17,6 +17,8 @@ class DOMService {
         );
         document.addEventListener('chunkplayer:toast', this.boundToastRequest);
         this.elements.toastClose?.addEventListener('click', () => this.hideToast());
+        this.currentSourceUrl = '';
+        this.setupSourceLink();
         this.setupPlayer();
     }
 
@@ -57,6 +59,7 @@ class DOMService {
             // Admin section
             adminSection: document.getElementById("admin-section"),
             adminToggleBtn: document.getElementById("admin-toggle-btn"),
+            sourceLinkBtn: document.getElementById("source-link-btn"),
             adminPanel: document.getElementById("admin-panel"),
             adminLogin: document.getElementById("admin-login"),
             adminPassword: document.getElementById("admin-password"),
@@ -158,6 +161,79 @@ class DOMService {
         this.elements.toast?.classList.add('hidden');
         this.elements.toast?.removeAttribute('data-persistent');
         this.elements.toastClose?.setAttribute('hidden', '');
+    }
+
+    setupSourceLink() {
+        const button = this.elements.sourceLinkBtn;
+        const video = this.elements.videoPlayer;
+        if (!button || !video) return;
+
+        button.addEventListener('click', () => { void this.copyVideoSourceLink(); });
+        const sync = () => this.syncSourceLink();
+        ['loadstart', 'loadedmetadata', 'emptied', 'canplay'].forEach(eventName => {
+            video.addEventListener(eventName, sync);
+        });
+        if (typeof MutationObserver !== 'undefined') {
+            this.sourceLinkObserver = new MutationObserver(sync);
+            this.sourceLinkObserver.observe(video, {
+                attributes: true,
+                attributeFilter: ['src'],
+                childList: true
+            });
+        }
+        this.syncSourceLink();
+    }
+
+    syncSourceLink() {
+        const video = this.elements.videoPlayer;
+        this.currentSourceUrl = video?.currentSrc || video?.src || '';
+    }
+
+    getCurrentSourceUrl() {
+        const video = this.elements.videoPlayer;
+        return video?.currentSrc || video?.src || this.currentSourceUrl || '';
+    }
+
+    async copyVideoSourceLink() {
+        const url = this.getCurrentSourceUrl();
+        if (!url) {
+            this.showToast('No video source to copy yet.', 'error');
+            return false;
+        }
+        if (await this.copyTextToClipboard(url)) {
+            this.showToast('Video source link copied.', 'success');
+            return true;
+        }
+        this.showToast('Could not copy the video source link.', 'error');
+        return false;
+    }
+
+    copyTextToClipboard(text) {
+        const clipboard = globalThis.navigator?.clipboard;
+        if (clipboard?.writeText) {
+            return clipboard.writeText(text)
+                .then(() => true)
+                .catch(() => this.copyTextFallback(text));
+        }
+        return Promise.resolve(this.copyTextFallback(text));
+    }
+
+    copyTextFallback(text) {
+        try {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.setAttribute('readonly', '');
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            textarea.setSelectionRange(0, text.length);
+            const copied = document.execCommand('copy');
+            textarea.remove();
+            return copied;
+        } catch {
+            return false;
+        }
     }
 
     /**

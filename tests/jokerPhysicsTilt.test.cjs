@@ -193,7 +193,7 @@ test('tilt UI sits alongside the admin icons and fades from the roll flow', () =
     assert.match(index, /class="admin-icon-button tilt-icon-button"/);
     assert.match(index, /class="tilt-phone-icon"/);
     assert.match(index, /data-tilt-label/);
-    assert.match(index, /id="admin-section"[^>]*>\s*<button id="admin-toggle-btn"[\s\S]*?<\/button>\s*<a[^>]*archive-map-link[\s\S]*?<\/a>\s*<button id="joker-tilt-control"/);
+    assert.match(index, /id="admin-section"[^>]*>\s*<button id="admin-toggle-btn"[\s\S]*?<\/button>\s*<a[^>]*archive-map-link[\s\S]*?<\/a>\s*<button id="source-link-btn"[\s\S]*?<\/button>\s*<button id="joker-tilt-control"/);
     assert.match(styles, /#joker-tilt-control\s*\{\s*flex:\s*0 0 44px;/);
     assert.match(styles, /\.admin-section\s*\{[\s\S]*?position:\s*relative/);
     assert.match(styles, /\.tilt-phone-body/);
