@@ -454,10 +454,12 @@ test('sample and input resources are closed after use', async () => {
     assert.equal(inputDisposals, 1);
 });
 
-function createFakeExportSession({ waitForCancel = false, outputSize = null } = {}) {
+function createFakeExportSession({ waitForCancel = false, outputSize = null, failAudioEncodeAttempts = 0 } = {}) {
     let disposed = 0;
     let cancelled = 0;
     let capturedOptions = null;
+    let initCount = 0;
+    let failedAudioAttempts = 0;
     let rejectExecution = null;
 
     class FakeInput {
@@ -487,10 +489,17 @@ function createFakeExportSession({ waitForCancel = false, outputSize = null } = 
         Conversion: {
             async init(options) {
                 capturedOptions = options;
+                initCount += 1;
+                const wantsAudio = options.audio?.discard !== true;
                 return {
                     isValid: true,
                     onProgress: null,
+                    utilizedTracks: wantsAudio ? [{ type: 'audio' }] : [],
                     execute() {
+                        if (wantsAudio && failedAudioAttempts < failAudioEncodeAttempts) {
+                            failedAudioAttempts += 1;
+                            throw new Error('InternalAudioEncoderCocoa encoding failed');
+                        }
                         this.onProgress?.(0.5);
                         if (waitForCancel) {
                             return new Promise((_resolve, reject) => { rejectExecution = reject; });
@@ -518,7 +527,7 @@ function createFakeExportSession({ waitForCancel = false, outputSize = null } = 
             outputSize,
             duration: 20
         },
-        inspect: () => ({ disposed, cancelled, capturedOptions })
+        inspect: () => ({ disposed, cancelled, capturedOptions, initCount })
     };
 }
 
@@ -574,4 +583,113 @@ test('cancellation stops conversion and disposes its input', async () => {
     await assert.rejects(pending, error => error.name === 'AbortError');
     assert.equal(fake.inspect().cancelled, 1);
     assert.ok(fake.inspect().disposed >= 1);
+});
+
+test('describes the source audio track for diagnostics', async () => {
+    const track = {
+        getCodec: () => 'aac',
+        getSampleRate: () => 44100,
+        getNumberOfChannels: () => 2
+    };
+    assert.deepEqual(await ClipExportService.describeAudioTrack(track), {
+        codec: 'aac', sampleRate: 44100, numberOfChannels: 2
+    });
+    assert.equal(await ClipExportService.describeAudioTrack(null), null);
+
+    const broken = {
+        getCodec() { throw new Error('no header'); },
+        getSampleRate: async () => 48000,
+        getNumberOfChannels: () => 0
+    };
+    assert.deepEqual(await ClipExportService.describeAudioTrack(broken), {
+        codec: null, sampleRate: 48000, numberOfChannels: null
+    });
+    assert.equal(ClipExportService.isValidAudioFormat({ sampleRate: 48000, numberOfChannels: 2 }), true);
+    assert.equal(ClipExportService.isValidAudioFormat({ sampleRate: 48000, numberOfChannels: null }), false);
+});
+
+test('recognises WebKit native AAC encoder failures', () => {
+    assert.equal(
+        ClipExportService.isNativeAudioEncoderFailure(new Error('InternalAudioEncoderCocoa encoding failed')),
+        true
+    );
+    assert.equal(ClipExportService.isNativeAudioEncoderFailure(new Error('fetch failed')), false);
+    assert.equal(ClipExportService.isNativeAudioEncoderFailure(null), false);
+});
+
+test('retries with the software AAC encoder when the native encoder rejects a clip', async () => {
+    const fake = createFakeExportSession({ failAudioEncodeAttempts: 1 });
+    fake.session.audioAvailable = true;
+    const service = new ClipExportService();
+    let softwareRegistered = false;
+    service.registerSoftwareAacEncoder = async () => { softwareRegistered = true; return true; };
+
+    const result = await service.exportClip({
+        session: fake.session,
+        startSample: { timestamp: 1, duration: 0.04 },
+        endSample: { timestamp: 1.48, duration: 0.04 },
+        includeAudio: true
+    });
+
+    assert.equal(softwareRegistered, true);
+    assert.equal(result.blob.type, 'video/mp4');
+    assert.equal(fake.inspect().initCount, 2);
+    assert.equal(fake.inspect().disposed, 2);
+});
+
+test('throws a specific audio-encoding error when both AAC encoders fail', async () => {
+    const fake = createFakeExportSession({ failAudioEncodeAttempts: 99 });
+    fake.session.audioAvailable = true;
+    fake.session.audioInfo = { codec: 'mp4a.40.2', sampleRate: 96000, numberOfChannels: 1 };
+    const service = new ClipExportService();
+    service.registerSoftwareAacEncoder = async () => true;
+
+    await assert.rejects(
+        service.exportClip({
+            session: fake.session,
+            startSample: { timestamp: 1, duration: 0.04 },
+            endSample: { timestamp: 1.48, duration: 0.04 },
+            includeAudio: true
+        }),
+        error => {
+            assert.equal(error.name, 'AudioEncodingFailedError');
+            assert.deepEqual(error.sourceAudio, { codec: 'mp4a.40.2', sampleRate: 96000, numberOfChannels: 1 });
+            assert.match(error.message, /both AAC encoders rejected this clip, so no MP4 was exported/);
+            assert.equal(error.audioFailures.length, 2);
+            assert.equal(error.audioFailures[0].encoder, 'Built-in AAC encoder');
+            assert.match(error.audioFailures[0].message, /InternalAudioEncoderCocoa encoding failed/);
+            assert.equal(error.audioFailures[1].encoder, 'Software AAC encoder');
+            assert.match(error.audioFailures[1].message, /InternalAudioEncoderCocoa encoding failed/);
+            assert.equal(error.clipStartSeconds, 1);
+            assert.ok(Math.abs(error.clipDurationSeconds - 0.52) < 0.000001);
+            return true;
+        }
+    );
+    // No silent export: both attempts requested audio, nothing was discarded.
+    assert.equal(fake.inspect().initCount, 2);
+    assert.deepEqual(fake.inspect().capturedOptions.audio, {});
+});
+
+test('reports the software encoder load failure when it cannot be registered', async () => {
+    const fake = createFakeExportSession({ failAudioEncodeAttempts: 99 });
+    fake.session.audioAvailable = true;
+    const service = new ClipExportService();
+    service.registerSoftwareAacEncoder = async () => false;
+
+    await assert.rejects(
+        service.exportClip({
+            session: fake.session,
+            startSample: { timestamp: 1, duration: 0.04 },
+            endSample: { timestamp: 1.48, duration: 0.04 },
+            includeAudio: true
+        }),
+        error => {
+            assert.equal(error.name, 'AudioEncodingFailedError');
+            assert.equal(error.audioFailures.length, 2);
+            assert.match(error.audioFailures[0].message, /InternalAudioEncoderCocoa/);
+            assert.match(error.audioFailures[1].message, /could not be loaded|did not register/);
+            return true;
+        }
+    );
+    assert.equal(fake.inspect().initCount, 1);
 });

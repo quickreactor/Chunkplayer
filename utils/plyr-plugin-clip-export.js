@@ -425,9 +425,57 @@
                     `${label}: ${checks.join(', ')}`
                 )).join(' · ')}`
                 : '';
+            const yesNo = value => (value === null || value === undefined ? 'unknown' : value ? 'yes' : 'no');
+            const detailLines = [];
+            const session = this.session || null;
+
+            const clipStart = Number.isFinite(error?.clipStartSeconds)
+                ? error.clipStartSeconds : this.startSample?.timestamp;
+            const clipEnd = Number.isFinite(error?.clipEndSeconds)
+                ? error.clipEndSeconds
+                : (session && this.endSample
+                    ? ClipExportService.inclusiveEnd(this.endSample, session.duration) : null);
+            const clipDuration = Number.isFinite(error?.clipDurationSeconds)
+                ? error.clipDurationSeconds
+                : (session && this.startSample && this.endSample
+                    ? ClipExportService.selectionDuration(this.startSample, this.endSample, session.duration) : null);
+            if (Number.isFinite(clipDuration)) {
+                const clipRange = Number.isFinite(clipStart) && Number.isFinite(clipEnd)
+                    ? `${clipStart.toFixed(3)}s–${clipEnd.toFixed(3)}s `
+                    : '';
+                detailLines.push(`Clip: ${clipRange}(${clipDuration.toFixed(2)}s)`);
+            }
+
+            const audioInfo = error?.sourceAudio || session?.audioInfo || report.sourceAudio || null;
+            if (audioInfo) {
+                detailLines.push(`Source audio: ${audioInfo.codec || 'unknown codec'} · ${audioInfo.sampleRate ? `${audioInfo.sampleRate} Hz` : 'rate unknown'} · ${audioInfo.numberOfChannels ? `${audioInfo.numberOfChannels} ch` : 'channels unknown'}`);
+            } else if (session && !session.hasSourceAudio) {
+                detailLines.push('Source audio: none detected');
+            }
+
+            if (error?.audioFailures?.length
+                || (report.audioEncodable !== null && report.audioEncodable !== undefined)) {
+                const softwareRegistered = Boolean(this.service?.constructor?.aacEncoderRegistered);
+                detailLines.push(`AAC: exportable=${yesNo(report.audioEncodable)} · accepts source format=${yesNo(report.sourceAudioEncodable)} · software encoder=${softwareRegistered ? 'registered' : 'not registered'}`);
+            }
+
+            const selected = report.selectedEncoder;
+            if (selected?.supported) {
+                const label = [selected.codec.toUpperCase(), selected.profile, selected.codecString ? `(${selected.codecString})` : null]
+                    .filter(Boolean).join(' ');
+                detailLines.push(`Video encoder: ${label} ${selected.width}×${selected.height} @ ${(selected.bitrate / 1_000_000).toFixed(2)} Mbps`);
+            }
+            if (session && Number.isFinite(session.duration)) {
+                detailLines.push(`Source video: ${session.width}×${session.height} · ${session.duration.toFixed(2)}s · ${session.frameRate} fps`);
+            }
+
+            for (const failure of error?.audioFailures || []) {
+                detailLines.push(`${failure.encoder}: ${failure.message}`);
+            }
             const message = [
                 `Clip maker error [${stage}]: ${error?.message || 'Unknown error.'}`,
-                platform ? `Device: ${platform}${attempts}` : attempts.replace(/^ · /, '')
+                platform ? `Device: ${platform}${attempts}` : attempts.replace(/^ · /, ''),
+                ...detailLines
             ].filter(Boolean).join('\n');
 
             document.dispatchEvent(new CustomEvent('chunkplayer:toast', {

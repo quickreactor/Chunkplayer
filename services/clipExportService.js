@@ -47,6 +47,8 @@ class ClipExportService {
             encoderAttempts: [],
             selectedEncoder: null,
             audioEncodable: null,
+            sourceAudio: null,
+            sourceAudioEncodable: null,
             failureStage: null,
             failure: null
         };
@@ -164,8 +166,8 @@ class ClipExportService {
         return this.libraryPromise;
     }
 
-    static async ensureAacEncoder(library) {
-        if (this.aacEncoderRegistered || await library.canEncodeAudio('aac')) return;
+    static async ensureAacEncoder(library, { force = false } = {}) {
+        if (this.aacEncoderRegistered || (!force && await library.canEncodeAudio('aac'))) return;
         if (typeof document === 'undefined') {
             throw new Error('The AAC export fallback is only loaded in the browser.');
         }
@@ -700,6 +702,51 @@ class ClipExportService {
             : 'The conversion discarded the audio track.';
     }
 
+    // WebKit's native AAC encoder (AudioEncoderCocoa) can reject a clip at
+    // encode time even though canEncodeAudio said yes; iOS Chrome on a short
+    // loop surfaces this as "InternalAudioEncoderCocoa encoding failed".
+    static isNativeAudioEncoderFailure(error) {
+        return /InternalAudioEncoder(?:Cocoa)?\b/i.test(error?.message || String(error || ''));
+    }
+
+    async registerSoftwareAacEncoder(library) {
+        try {
+            await ClipExportService.ensureAacEncoder(library, { force: true });
+            if (!ClipExportService.aacEncoderRegistered) {
+                this.softwareAacEncoderError = 'The software AAC encoder did not register.';
+                return false;
+            }
+            this.softwareAacEncoderError = null;
+            return true;
+        } catch (error) {
+            this.softwareAacEncoderError = error?.message || String(error);
+            return false;
+        }
+    }
+
+    // Structured so the error popup can show exactly which encoders were
+    // tried, what each one said, and which clip they rejected.
+    static buildAudioEncodingError({ startSample, endSample, session, failures, cause, hint = '' }) {
+        const mediaDuration = session?.duration ?? Infinity;
+        const error = new Error(
+            'Audio encoding failed — both AAC encoders rejected this clip, so no MP4 was exported. '
+            + 'Try a longer loop: very short clips can trip some device audio encoders. '
+            + 'If longer clips fail too, this browser/device cannot encode this source\'s audio.'
+            + hint
+        );
+        error.name = 'AudioEncodingFailedError';
+        error.audioFailures = failures;
+        error.sourceAudio = session?.audioInfo || null;
+        error.selectedVideoEncoder = session?.outputSize || null;
+        error.clipStartSeconds = startSample?.timestamp ?? null;
+        error.clipEndSeconds = endSample ? ClipExportService.inclusiveEnd(endSample, mediaDuration) : null;
+        error.clipDurationSeconds = startSample && endSample
+            ? ClipExportService.selectionDuration(startSample, endSample, mediaDuration)
+            : null;
+        if (cause) error.cause = cause;
+        return error;
+    }
+
     static abortError() {
         if (typeof DOMException !== 'undefined') {
             return new DOMException('Clip export cancelled.', 'AbortError');
@@ -770,8 +817,17 @@ class ClipExportService {
                 ? metadataDuration
                 : await track.computeDuration({ skipLiveWait: true });
             stage = 'audio';
+            const audioInfo = await ClipExportService.describeAudioTrack(audioTrack);
             const audioAvailable = await this.canExportAudio(library, audioTrack);
             this.capabilityReport.audioEncodable = audioAvailable;
+            this.capabilityReport.sourceAudio = audioInfo;
+            this.capabilityReport.sourceAudioEncodable = ClipExportService.isValidAudioFormat(audioInfo)
+                ? await library.canEncodeAudio('aac', {
+                    numberOfChannels: audioInfo.numberOfChannels,
+                    sampleRate: audioInfo.sampleRate,
+                    quality: new library.Quality('medium')
+                }).catch(() => false)
+                : null;
             return new MediabunnyClipSession({
                 library,
                 sourceUrl,
@@ -785,7 +841,8 @@ class ClipExportService {
                 frameRate,
                 firstTimestamp: Math.max(0, firstTimestamp),
                 hasSourceAudio: Boolean(audioTrack),
-                audioAvailable
+                audioAvailable,
+                audioInfo
             });
         } catch (error) {
             input?.dispose();
@@ -798,6 +855,34 @@ class ClipExportService {
             this.capabilityReport.failure = visibleError?.message || 'Clip export is unavailable for this video.';
             throw visibleError;
         }
+    }
+
+    // Best-effort source-audio fingerprint for diagnostics: the native
+    // encoder's real rejection often depends on these exact parameters.
+    static async describeAudioTrack(audioTrack) {
+        if (!audioTrack) return null;
+        const read = async getter => {
+            try {
+                return await getter.call(audioTrack);
+            } catch {
+                return null;
+            }
+        };
+        const codec = await read(audioTrack.getCodec);
+        const sampleRate = await read(audioTrack.getSampleRate);
+        const numberOfChannels = await read(audioTrack.getNumberOfChannels);
+        return {
+            codec: codec || null,
+            sampleRate: Number.isFinite(sampleRate) && sampleRate > 0 ? Math.round(sampleRate) : null,
+            numberOfChannels: Number.isFinite(numberOfChannels) && numberOfChannels > 0
+                ? Math.round(numberOfChannels)
+                : null
+        };
+    }
+
+    static isValidAudioFormat(audioInfo) {
+        return Number.isInteger(audioInfo?.sampleRate) && audioInfo.sampleRate > 0
+            && Number.isInteger(audioInfo?.numberOfChannels) && audioInfo.numberOfChannels > 0;
     }
 
     async canExportAudio(library, audioTrack) {
@@ -819,6 +904,75 @@ class ClipExportService {
         if (includeAudio && !session.audioAvailable) {
             throw new Error('Source audio is not available for MP4 export in this browser.');
         }
+        if (signal?.aborted) throw ClipExportService.abortError();
+
+        // A native-encoder rejection gets one retry with the software AAC
+        // encoder (Mediabunny prefers a registered custom encoder over
+        // AudioEncoder). If that also fails, throw a specific error
+        // carrying both failures — never export silently without asking.
+        const attempts = includeAudio
+            ? [
+                { encoder: 'Built-in AAC encoder', includeAudio: true, useSoftwareEncoder: false },
+                { encoder: 'Software AAC encoder', includeAudio: true, useSoftwareEncoder: true }
+            ]
+            : [{ encoder: null, includeAudio: false, useSoftwareEncoder: false }];
+
+        const audioFailures = [];
+        let lastError = null;
+        for (const attempt of attempts) {
+            if (signal?.aborted) throw ClipExportService.abortError();
+            if (attempt.useSoftwareEncoder
+                && !(await this.registerSoftwareAacEncoder(session.library))) {
+                audioFailures.push({
+                    encoder: attempt.encoder,
+                    message: this.softwareAacEncoderError
+                        || 'The software AAC encoder could not be loaded.'
+                });
+                continue;
+            }
+            if (signal?.aborted) throw ClipExportService.abortError();
+            try {
+                return await this.exportClipOnce({
+                    session,
+                    startSample,
+                    endSample,
+                    signal,
+                    onProgress,
+                    includeAudio: attempt.includeAudio
+                });
+            } catch (error) {
+                if (signal?.aborted || error?.name === 'AbortError') {
+                    throw ClipExportService.abortError();
+                }
+                lastError = error;
+                if (!attempt.includeAudio) throw error;
+                // Only the built-in encoder's rejection earns a retry; any
+                // other failure there is reported as-is. The software
+                // attempt's failure is always recorded for the final error.
+                if (!attempt.useSoftwareEncoder
+                    && !ClipExportService.isNativeAudioEncoderFailure(error)) {
+                    throw error;
+                }
+                audioFailures.push({ encoder: attempt.encoder, message: error?.message || String(error) });
+            }
+        }
+
+        const safariHint = this.getCapabilityReport().browser === 'Chrome iOS'
+            ? ' Opening this page in Safari may work.'
+            : '';
+        throw ClipExportService.buildAudioEncodingError({
+            startSample,
+            endSample,
+            session,
+            failures: audioFailures,
+            cause: lastError,
+            hint: safariHint
+        });
+    }
+
+    async exportClipOnce({ session, startSample, endSample, signal, onProgress = () => {}, includeAudio = false }) {
+        const selection = ClipExportService.validateSelection(startSample, endSample, session.duration);
+        if (!selection.valid) throw new Error(selection.message);
         if (signal?.aborted) throw ClipExportService.abortError();
 
         const library = session.library;
@@ -902,8 +1056,8 @@ class ClipExportService {
 }
 
 class MediabunnyClipSession {
-    constructor({ library, sourceUrl, input, track, sink, width, height, outputSize = null, duration, frameRate = 30, firstTimestamp, hasSourceAudio = false, audioAvailable = false }) {
-        Object.assign(this, { library, sourceUrl, input, track, sink, width, height, outputSize, duration, frameRate, firstTimestamp, hasSourceAudio, audioAvailable });
+    constructor({ library, sourceUrl, input, track, sink, width, height, outputSize = null, duration, frameRate = 30, firstTimestamp, hasSourceAudio = false, audioAvailable = false, audioInfo = null }) {
+        Object.assign(this, { library, sourceUrl, input, track, sink, width, height, outputSize, duration, frameRate, firstTimestamp, hasSourceAudio, audioAvailable, audioInfo });
         this.frameWindow = [];
         this.disposed = false;
     }

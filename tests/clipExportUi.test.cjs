@@ -304,6 +304,14 @@ test('clip failures dispatch a persistent reportable toast', () => {
     assert.match(plugin, /new CustomEvent\('chunkplayer:toast'/);
     assert.match(plugin, /persistent:\s*true/);
     assert.match(plugin, /Encoder checks:/);
+    assert.match(plugin, /error\?\.audioFailures/);
+    assert.match(plugin, /failure\.encoder/);
+    assert.match(plugin, /Clip: \$\{clipRange\}/);
+    assert.match(plugin, /Source audio: \$\{audioInfo\.codec/);
+    assert.match(plugin, /accepts source format=/);
+    assert.match(plugin, /aacEncoderRegistered/);
+    assert.match(plugin, /Video encoder: \$\{label\}/);
+    assert.match(plugin, /Source video:/);
     assert.match(plugin, /attempt\.codec\.toUpperCase/);
     assert.match(plugin, /codecString/);
     assert.match(domService, /event\.detail\?\.persistent === true/);

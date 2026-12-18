@@ -1169,6 +1169,8 @@ option {
     z-index: 7000;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
 }
 
 .toast:not(.hidden) {
