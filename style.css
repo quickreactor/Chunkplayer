@@ -415,7 +415,13 @@ option {
 }
 
 .poster-image {
-    max-height: 80vh;
+    /* Shared height so both pre-roll posters render equally tall regardless
+       of their intrinsic aspect ratios (50vw keeps the pair plus the centre
+       dice column inside the viewport on portrait screens). Width stays
+       auto from the image ratio, so the element box always matches the
+       artwork — graffiti/physics overlays measured from the element stay
+       aligned. max-width remains as a guard for unusually wide posters. */
+    height: min(80vh, 50vw);
     max-width: 40vw;
     margin: 3vw;
     object-fit: contain;
