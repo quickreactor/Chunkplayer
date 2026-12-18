@@ -80,7 +80,7 @@ test('source link button sits beside Settings and Chunkiverse with a chain-link 
     assert.match(index, /<button id="source-link-btn" class="admin-icon-button source-link-button" type="button"\s+aria-label="Copy video source link" title="Source link">/);
     assert.match(index, /class="source-link-icon"[\s\S]*?d="M10 13a5 5 0 0 0 7\.54\.54l3-3/);
     assert.match(index, /archive-map-link[\s\S]*?<\/a>\s*<button id="source-link-btn"/);
-    assert.match(styles, /\.source-link-icon\s*\{[\s\S]*?width:\s*22px/);
+    assert.match(styles, /\.source-link-icon\s*\{[\s\S]*?width:\s*16px/);
     assert.match(domService, /sourceLinkBtn: document\.getElementById\("source-link-btn"\)/);
     assert.match(domService, /video\.addEventListener\(eventName, sync\)/);
     assert.match(domService, /attributeFilter:\s*\['src'\]/);
