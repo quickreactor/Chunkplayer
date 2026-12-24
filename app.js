@@ -201,6 +201,10 @@ class ChunkPlayerApp {
                 this.audioService.setSounds(this.urls.randomSounds_bday);
                 this.effectService.letItSnowSonic();
             }
+            if (this.dateService.isXmas()) {
+                this.audioService.setSounds(this.urls.randomSounds_Xmas);
+                this.effectService.letItSnowSonic();
+            }
 
             // Update theme
             this.domService.updateTheme(targetMovie.bgColor);

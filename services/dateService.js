@@ -53,7 +53,10 @@ class DateService {
      * @returns {boolean} True if Robert's birthday
      */
     isRobertBday() {
-        return DateHelpers.isDateSpecialDay(this.now, 11, 28);
+        return DateHelpers.isDateSpecialDay(this.now, 12, 28);
+    }
+    isXmas() {
+        return DateHelpers.isDateSpecialDay(this.now, 12, 25);
     }
 
     /**
