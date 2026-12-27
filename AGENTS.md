@@ -144,7 +144,7 @@ Debug.showStorageData()
 
 - Type "morbius" → Triggers punishment movie
 - Tap body 10x in 3 seconds → Triggers punishment movie
-- Robert's birthday (Nov 28) → Snow effect + special sounds
+- Robert's birthday (Dec 28) → Snow effect + special sounds
 - December 18 → Auto-crit (roll 20)
 
 ### Date-based Randomness

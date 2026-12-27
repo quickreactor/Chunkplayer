@@ -49,7 +49,7 @@ class DateService {
     }
 
     /**
-     * Check if today is Robert's birthday (Nov 28)
+     * Check if today is Robert's birthday (Dec 28)
      * @returns {boolean} True if Robert's birthday
      */
     isRobertBday() {

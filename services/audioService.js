@@ -76,9 +76,13 @@ class AudioService {
     playRandomSound(num) {
         const audioElement = document.getElementById("randomAudio");
         const randomArrNumber = DateHelpers.getDateBasedRandomIndex(this.urls.randomSoundsCollection.length);
-        const sounds = this.urls.randomSoundsCollection[randomArrNumber];
+        // Special days (e.g. Robert's birthday, Xmas) supply their own collection.
+        const usingSpecialSounds = this.sounds.length > 0;
+        const sounds = usingSpecialSounds
+            ? this.sounds
+            : this.urls.randomSoundsCollection[randomArrNumber];
 
-        console.log(`Random sound - Group ${randomArrNumber}, Sound ${num}, File - ${sounds[num - 1]}`);
+        console.log(`Random sound - ${usingSpecialSounds ? 'Special day' : 'Group ' + randomArrNumber}, Sound ${num}, File - ${sounds[num - 1]}`);
 
         // Reward collections can optionally provide their own critical-success sound.
         if (num === 20 && CONFIG.movieData?.rewardMovie?.sound) {
