@@ -55,6 +55,22 @@ class EffectService {
      * @param {string} imageUrl - Image URL for particles (default: sonic-snow.gif)
      */
     letItSnowSonic(imageUrl = "./images/sonic-snow.gif") {
+        this._letItSnow(imageUrl);
+    }
+
+    /**
+     * Initialize Rouge snow effect (particles.js)
+     * @param {string} imageUrl - Image URL for particles (default: rouge-snow.png)
+     */
+    letItSnowRouge(imageUrl = "./images/rouge-snow.png") {
+        this._letItSnow(imageUrl);
+    }
+
+    /**
+     * Shared particles.js snow configuration
+     * @param {string} imageUrl - Image URL for particles
+     */
+    _letItSnow(imageUrl) {
         // Check if already loaded
         if (document.getElementById('particles-js-script')) {
             return;

@@ -199,7 +199,7 @@ class ChunkPlayerApp {
             // Setup special day sounds (Robert's birthday)
             if (this.dateService.isRobertBday()) {
                 this.audioService.setSounds(this.urls.randomSounds_bday);
-                this.effectService.letItSnowSonic();
+                this.effectService.letItSnowRouge();
             }
             if (this.dateService.isXmas()) {
                 this.audioService.setSounds(this.urls.randomSounds_Xmas);
