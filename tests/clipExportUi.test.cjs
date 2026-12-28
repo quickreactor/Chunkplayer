@@ -129,8 +129,8 @@ test('single bottom row keeps back and opacity left, transport centered, and loo
     assert.match(styles, /@media screen and \(orientation: landscape\)\s*\{[\s\S]*?\.clip-clock\s*\{\s*display:\s*none;/);
     assert.doesNotMatch(styles, /clip-secondary-actions/);
     assert.doesNotMatch(styles, /orientation: landscape\) and \(max-width:[\s\S]*?grid-row:\s*5/);
-    assert.match(index, /clip-export\.css\?v=single-row-clip-controls-20261003/);
-    assert.match(index, /plyr-plugin-clip-export\.js\?v=single-row-clip-controls-20261003/);
+    assert.match(index, /clip-export\.css\?v=top-status-20261228/);
+    assert.match(index, /plyr-plugin-clip-export\.js\?v=top-status-20261228/);
 });
 
 test('completed normal-movie clips are archived silently without changing delivery actions', () => {
@@ -141,6 +141,14 @@ test('completed normal-movie clips are archived silently without changing delive
     assert.match(apiService, /async uploadCommunityClip\(file, metadata\)/);
     assert.match(apiService, /\/community-clips/);
     assert.doesNotMatch(plugin, /runId/i);
+});
+
+test('clip status messages appear at the top of the player and never block controls', () => {
+    assert.match(styles, /\.clip-status\s*\{[\s\S]*?top:\s*max\(8px, env\(safe-area-inset-top\)\)[\s\S]*?pointer-events:\s*none/);
+    assert.doesNotMatch(styles, /\.clip-status\s*\{[\s\S]*?bottom:\s*4px/);
+    assert.match(styles, /\.clip-status\[hidden\]\s*\{\s*display:\s*none !important;/);
+    assert.match(plugin, /this\.container\.appendChild\(status\)/);
+    assert.match(plugin, /this\.setStatus\(''\);\s*this\.revokeDownload\(\);/);
 });
 
 test('clip editor removes the fixed utility dock from its visual and pointer area', () => {

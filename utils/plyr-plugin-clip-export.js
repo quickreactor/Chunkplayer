@@ -156,6 +156,7 @@
             this.button = null;
             this.panel?.remove();
             this.panel = null;
+            this.elements?.status?.remove();
             this.elements = null;
         }
 
@@ -284,10 +285,15 @@
                     </div>
                 </div>
 
-                <p class="clip-status" data-clip-output="status" aria-live="polite" hidden></p>
                 <div class="clip-progress" data-clip="progress" hidden aria-label="Export progress"><span></span></div>`;
 
             this.container.appendChild(panel);
+            const status = document.createElement('p');
+            status.className = 'clip-status';
+            status.dataset.clipOutput = 'status';
+            status.setAttribute('aria-live', 'polite');
+            status.hidden = true;
+            this.container.appendChild(status);
             this.panel = panel;
             this.elements = {
                 overview: panel.querySelector('[data-clip="overview"]'),
@@ -300,7 +306,7 @@
                 start: panel.querySelector('[data-clip-output="start"]'),
                 end: panel.querySelector('[data-clip-output="end"]'),
                 duration: panel.querySelector('[data-clip-output="duration"]'),
-                status: panel.querySelector('[data-clip-output="status"]'),
+                status,
                 loop: panel.querySelector('[data-clip="loop"]'),
                 opacityButton: panel.querySelector('[data-clip="opacity"]'),
                 opacityPopover: panel.querySelector('[data-clip="opacity-popover"]'),
@@ -500,8 +506,7 @@
             document.body.classList.remove('clip-editor-active', 'clip-timeline-dragging');
             if (this.panel) this.panel.hidden = true;
             this.hideOpacityControl();
-            clearTimeout(this.statusTimer);
-            this.statusTimer = null;
+            this.setStatus('');
             this.revokeDownload();
 
             const state = this.originalState;

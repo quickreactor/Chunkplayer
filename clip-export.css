@@ -538,8 +538,9 @@
 
 .clip-status {
     position: absolute;
+    top: max(8px, env(safe-area-inset-top));
     right: 8px;
-    bottom: 4px;
+    bottom: auto;
     left: 8px;
     z-index: 20;
     box-sizing: border-box;
@@ -555,6 +556,11 @@
     text-align: center;
     text-overflow: ellipsis;
     white-space: nowrap;
+    pointer-events: none;
+}
+
+.clip-status[hidden] {
+    display: none !important;
 }
 
 .clip-status--error {
