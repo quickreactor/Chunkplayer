@@ -129,7 +129,7 @@
         "titles": [
             "It's Jokerin' Time"
         ],
-        "sound": "audio/kevin.mp3",
+        "sound": "https://chunkplayer.barnaby.tv/audio/kevin.mp3",
         "posterUrl": "https://chunkplayer.barnaby.tv/jokerchunks/other/poster.jpg",
         "faviconUrl": "https://chunkplayer.barnaby.tv/jokerchunks/other/favicon.png"
     },
@@ -166,7 +166,7 @@
             "https://chunkplayer.barnaby.tv/darkrealmchunks/chunks/outtro12.mp4",
             "https://chunkplayer.barnaby.tv/darkrealmchunks/chunks/outtro13.mp4"
         ],
-        "sound": "audio/darkrealmintro.mp3"
+        "sound": "https://chunkplayer.barnaby.tv/audio/darkrealmintro.mp3"
     }
 },
 {
@@ -299,7 +299,7 @@
             "titles": [
                 "It's Jokerin' Time"
             ],
-            "sound": "audio/kevin.mp3",
+            "sound": "https://chunkplayer.barnaby.tv/audio/kevin.mp3",
             "posterUrl": "https://chunkplayer.barnaby.tv/jokerchunks/other/poster.jpg",
             "faviconUrl": "https://chunkplayer.barnaby.tv/jokerchunks/other/favicon.png"
         }
@@ -338,7 +338,7 @@
                 "https://chunkplayer.barnaby.tv/darkrealmchunks/chunks/outtro12.mp4",
                 "https://chunkplayer.barnaby.tv/darkrealmchunks/chunks/outtro13.mp4"
             ],
-            "sound": "audio/darkrealmintro.mp3"
+            "sound": "https://chunkplayer.barnaby.tv/audio/darkrealmintro.mp3"
         }
     ]
 }]

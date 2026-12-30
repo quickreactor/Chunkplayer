@@ -12,7 +12,7 @@ const adminService = fs.readFileSync(path.join(projectRoot, 'services', 'adminSe
 const mainStyles = fs.readFileSync(path.join(projectRoot, 'style.css'), 'utf8');
 const index = fs.readFileSync(path.join(projectRoot, 'index.html'), 'utf8');
 const apiService = fs.readFileSync(path.join(projectRoot, 'services', 'apiService.js'), 'utf8');
-const { AudioService } = require('../services/audioService.js');
+const { AudioService, resolveAudioUrl } = require('../services/audioService.js');
 
 test('clip editor exposes a full overview plus separate In, Out, and CTI drag controls', () => {
     assert.match(plugin, /data-clip="overview"/);
@@ -250,17 +250,20 @@ test('mobile Morb retains its ten-click threshold and preloads the hardcoded Kev
     const audioService = fs.readFileSync(path.join(projectRoot, 'services', 'audioService.js'), 'utf8');
     assert.match(app, /tapCount === 10/);
     assert.match(app, /prepareMorbiusSound\(\)/);
-    assert.match(audioService, /getMorbiusSoundUrl\(\)\s*\{\s*return 'audio\/kevin\.mp3';\s*\}/);
+    assert.match(audioService, /const AUDIO_CDN_BASE_URL = 'https:\/\/chunkplayer\.barnaby\.tv\/audio\/';/);
+    assert.match(audioService, /getMorbiusSoundUrl\(\)\s*\{\s*return `\$\{AUDIO_CDN_BASE_URL\}kevin\.mp3`;\s*\}/);
     assert.match(audioService, /audio\.preload = 'auto'/);
     assert.match(audioService, /audio\.currentTime = 0/);
 });
 
-test('Morb plays the local Kevin sound without movie API configuration', async () => {
+test('Morb plays the CDN Kevin sound without movie API configuration', async () => {
     const originalDocument = global.document;
     let loadCount = 0;
     let playCount = 0;
+    const cliffUrl = 'https://chunkplayer.barnaby.tv/audio/cliff.mp3';
+    const kevinUrl = 'https://chunkplayer.barnaby.tv/audio/kevin.mp3';
     const audio = {
-        src: 'audio/cliff.mp3',
+        src: cliffUrl,
         currentTime: 4,
         getAttribute(name) {
             return name === 'src' ? this.src : null;
@@ -283,13 +286,31 @@ test('Morb plays the local Kevin sound without movie API configuration', async (
         const service = new AudioService();
         service.prepareMorbiusSound();
         service.playMorbiusSound();
-        assert.equal(audio.src, 'audio/kevin.mp3');
+        assert.equal(audio.src, kevinUrl);
         assert.equal(audio.currentTime, 0);
         assert.equal(loadCount, 1);
         assert.equal(playCount, 1);
     } finally {
         global.document = originalDocument;
     }
+});
+
+test('audio clips are hosted on the Backblaze CDN and legacy relative paths resolve', () => {
+    const urls = JSON.parse(fs.readFileSync(path.join(projectRoot, 'urls.json'), 'utf8'));
+    const audioUrls = [
+        ...urls.randomSoundsCollection.flat(),
+        ...urls.randomSounds_Xmas,
+        ...urls.randomSounds_bday
+    ];
+    assert.equal(audioUrls.length, 140);
+    for (const url of audioUrls) {
+        assert.match(url, /^https:\/\/chunkplayer\.barnaby\.tv\/audio\/dicefx\/[a-z0-9/_-]+\.[a-z0-9]+$/);
+    }
+    assert.ok(audioUrls.some(url => url.endsWith('/dicefx/v05/cumming.mp3')));
+    assert.equal(resolveAudioUrl('audio/darkrealmintro.mp3'), 'https://chunkplayer.barnaby.tv/audio/darkrealmintro.mp3');
+    assert.equal(resolveAudioUrl('kevin.mp3'), 'https://chunkplayer.barnaby.tv/audio/kevin.mp3');
+    assert.equal(resolveAudioUrl('https://example.com/audio/clip.mp3'), 'https://example.com/audio/clip.mp3');
+    assert.equal(resolveAudioUrl(''), '');
 });
 
 test('clip control mounts before source validation and validates lazily when opened', () => {

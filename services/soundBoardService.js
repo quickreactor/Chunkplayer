@@ -39,12 +39,23 @@ class SoundBoardService {
             });
         };
 
+        const getSoundLabel = (sound) => {
+            const filename = sound.split('/').pop().split('?')[0].replace(/\.[^.]+$/, '');
+            let label = filename;
+            try {
+                label = decodeURIComponent(filename);
+            } catch (error) {
+                console.warn('Could not decode sound label:', filename, error);
+            }
+            return label.replace(/^\d+\s*-\s*/, '').replace(/[-_]+/g, ' ');
+        };
+
         const renderGrid = () => {
             grid.innerHTML = '';
             const set = soundSets[currentTab];
             set.forEach((sound, i) => {
                 const btn = document.createElement('button');
-                btn.innerHTML = `${i + 1}<br>${sound.split("/").pop().split(".")[0].replace(/^\d+\s*-\s*/, "")}`;
+                btn.innerHTML = `${i + 1}<br>${getSoundLabel(sound)}`;
                 btn.addEventListener('click', () => {
                     const audio = new Audio(sound);
                     audio.play();

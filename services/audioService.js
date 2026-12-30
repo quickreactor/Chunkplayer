@@ -2,6 +2,19 @@
 // AUDIO SERVICE
 // ====================
 
+const AUDIO_CDN_BASE_URL = 'https://chunkplayer.barnaby.tv/audio/';
+
+/**
+ * Resolve audio paths supplied by the API to their Backblaze-backed CDN URL.
+ * Legacy relative `audio/...` paths still resolve correctly.
+ */
+function resolveAudioUrl(url) {
+    if (typeof url !== 'string' || !url) return '';
+    if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(url)) return url;
+    const relativePath = url.replace(/^\.?\//, '').replace(/^audio\//, '');
+    return `${AUDIO_CDN_BASE_URL}${relativePath}`;
+}
+
 /**
  * Handles audio playback and sound effects
  */
@@ -10,7 +23,7 @@ class AudioService {
         this.urls = {};
         this.sounds = [];
         this.jokerImpactAudio = typeof Audio !== 'undefined'
-            ? new Audio('audio/pah2.wav')
+            ? new Audio(`${AUDIO_CDN_BASE_URL}pah2.wav`)
             : null;
         this.activeJokerImpactAudio = new Set();
 
@@ -36,7 +49,7 @@ class AudioService {
     }
 
     getMorbiusSoundUrl() {
-        return 'audio/kevin.mp3';
+        return `${AUDIO_CDN_BASE_URL}kevin.mp3`;
     }
 
     /**
@@ -58,9 +71,9 @@ class AudioService {
      */
     playDiceSound() {
         const diceSounds = [
-            "audio/dice-roll01.mp3",
-            "audio/dice-roll02.mp3",
-            "audio/dice-roll03.mp3"
+            `${AUDIO_CDN_BASE_URL}dice-roll01.mp3`,
+            `${AUDIO_CDN_BASE_URL}dice-roll02.mp3`,
+            `${AUDIO_CDN_BASE_URL}dice-roll03.mp3`
         ];
         const randomIndex = Math.floor(Math.random() * diceSounds.length);
         const audio = document.getElementById("diceAudio");
@@ -86,7 +99,7 @@ class AudioService {
 
         // Reward collections can optionally provide their own critical-success sound.
         if (num === 20 && CONFIG.movieData?.rewardMovie?.sound) {
-            audioElement.src = CONFIG.movieData.rewardMovie.sound;
+            audioElement.src = resolveAudioUrl(CONFIG.movieData.rewardMovie.sound);
         } else {
             audioElement.src = sounds[num - 1];
         }
@@ -158,5 +171,5 @@ class AudioService {
 
 // Export for use in other modules
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { AudioService };
+    module.exports = { AudioService, resolveAudioUrl, AUDIO_CDN_BASE_URL };
 }
