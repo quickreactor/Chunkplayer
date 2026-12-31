@@ -406,7 +406,7 @@ test('soundboard editor has inline clearance and replacement dialogs without bro
     assert.doesNotMatch(index, /soundboard-edit-label/);
     assert.match(mainStyles, /\.soundboard-header\s*{[^}]*grid-template-columns:\s*36px minmax\(0, 1fr\) 36px/);
     assert.match(mainStyles, /\.soundboard-header h1\s*{[^}]*text-align:\s*center[^}]*grid-column:\s*2/);
-    assert.match(mainStyles, /\.soundboard-edit-btn\s*{[^}]*grid-column:\s*3/);
+    assert.match(mainStyles, /\.soundboard-edit-btn\s*{[^}]*grid-column:\s*3[^}]*margin-right:\s*12px/);
     assert.match(mainStyles, /\.soundboard-edit-btn\s*{[^}]*border-radius:\s*50%/);
     assert.match(index, /id="sound-clip-dialog"/);
     assert.match(index, /id="clearance-dialog"/);

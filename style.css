@@ -718,6 +718,7 @@ option {
     justify-content: center;
     justify-self: end;
     grid-column: 3;
+    margin-right: 12px;
     width: 36px;
     height: 36px;
     padding: 0;
