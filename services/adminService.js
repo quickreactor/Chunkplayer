@@ -19,13 +19,24 @@ class AdminService {
      * @returns {Promise<number>} Clearance level achieved (0, 1, or 2)
      */
     async login(password) {
+        const result = await this.loginWithResult(password);
+        return result.level;
+    }
+
+    /**
+     * Attempt login and preserve the failure reason for inline UI feedback.
+     * @param {string} password - Password to verify
+     * @returns {Promise<{level: number, error?: string}>} Clearance and optional error message
+     */
+    async loginWithResult(password) {
         try {
-            this.currentClearance = await this.apiService.login(password);
-            return this.currentClearance;
+            const level = await this.apiService.login(password);
+            this.currentClearance = level;
+            return { level };
         } catch (error) {
             this.currentClearance = 0;
             this.apiService.clearAdminSession();
-            return 0;
+            return { level: 0, error: error?.message || 'Invalid clearance code' };
         }
     }
 

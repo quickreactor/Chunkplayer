@@ -696,6 +696,288 @@ option {
     /* padding: 20px; */
 }
 
+.soundboard-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: min(100%, 420px);
+    padding: 0 12px;
+}
+
+.soundboard-header h1 {
+    margin: 0;
+    font-size: 28px;
+    flex: 1;
+}
+
+.soundboard-edit-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 7px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.08);
+    color: white;
+    font: inherit;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.soundboard-edit-btn:hover,
+.soundboard-edit-btn:focus-visible {
+    background: #0078ff;
+    border-color: #0078ff;
+    outline: 2px solid rgba(0, 120, 255, 0.35);
+}
+
+.soundboard-edit-btn--active {
+    background: #0078ff;
+    border-color: #0078ff;
+}
+
+.soundboard-edit-icon {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 auto;
+}
+
+.sound-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 44px;
+    height: auto;
+    padding: 5px 4px;
+    overflow-wrap: anywhere;
+    line-height: 1.2;
+    text-align: center;
+    position: relative;
+}
+
+.sound-tile-label {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.sound-tile--edit {
+    background: #444;
+    outline: 1px dashed rgba(255, 255, 255, 0.55);
+    outline-offset: -5px;
+}
+
+.sound-tile--edit:hover {
+    background: #0078ff;
+}
+
+.sound-tile-edit-badge {
+    position: absolute;
+    top: 4px;
+    right: 5px;
+    font-size: 11px;
+    opacity: 0.85;
+}
+
+.sound-dialog[hidden],
+.clearance-dialog[hidden] {
+    display: none;
+}
+
+.sound-dialog {
+    z-index: 3100;
+}
+
+.clearance-dialog {
+    z-index: 3200;
+}
+
+.sound-dialog-content {
+    width: min(460px, calc(100vw - 32px));
+    min-width: 0;
+    padding: 22px;
+    text-align: left;
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    box-sizing: border-box;
+}
+
+.sound-dialog-content h3 {
+    margin: 0 0 14px;
+    color: white;
+    font-size: 20px;
+}
+
+.sound-dialog-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.sound-dialog-eyebrow {
+    margin: 0 0 4px;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 13px;
+}
+
+.sound-dialog-close {
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
+    color: white;
+    width: 32px;
+    height: 32px;
+    line-height: 1;
+    cursor: pointer;
+    flex: 0 0 auto;
+}
+
+.sound-dialog-current {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 16px;
+    font-size: 15px;
+    color: white;
+}
+
+.sound-preview-btn {
+    padding: 6px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.08);
+    color: white;
+    cursor: pointer;
+    font: inherit;
+}
+
+.sound-field {
+    display: block;
+    margin-bottom: 14px;
+}
+
+.sound-field-label {
+    display: block;
+    margin-bottom: 6px;
+    color: white;
+    font-size: 14px;
+}
+
+.sound-name-count {
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 12px;
+}
+
+.sound-field input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 6px;
+    background: #0d0d0d;
+    color: white;
+    font: inherit;
+    font-size: 16px;
+}
+
+.sound-field input:focus {
+    border-color: #0078ff;
+    outline: 2px solid rgba(0, 120, 255, 0.35);
+}
+
+.sound-dropzone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 18px 12px;
+    border: 1px dashed rgba(255, 255, 255, 0.45);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    color: white;
+    cursor: pointer;
+    text-align: center;
+}
+
+.sound-dropzone:hover,
+.sound-dropzone:focus-visible {
+    border-color: #0078ff;
+    background: rgba(0, 120, 255, 0.18);
+    outline: 2px solid rgba(0, 120, 255, 0.35);
+}
+
+.sound-dropzone--dragging {
+    border-color: #4CAF50;
+    background: rgba(76, 175, 80, 0.18);
+}
+
+.sound-dropzone-title {
+    font-weight: bold;
+}
+
+.sound-dropzone-hint {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.72);
+}
+
+.sound-file-info {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 0;
+    font-size: 14px;
+    color: white;
+}
+
+#sound-clip-preview {
+    width: 100%;
+    margin: 8px 0 4px;
+}
+
+.sound-dialog-note {
+    margin: 12px 0 8px;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 14px;
+}
+
+.sound-dialog-message {
+    margin: 0 0 16px;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 15px;
+}
+
+.sound-dialog-error {
+    min-height: 20px;
+    margin-bottom: 10px;
+    color: #ff6666;
+    font-size: 14px;
+    text-align: left;
+}
+
+.sound-dialog-content .confirm-buttons {
+    margin-top: 8px;
+}
+
+@media screen and (max-width: 480px) {
+    .soundboard-header {
+        width: calc(100vw - 16px);
+        padding: 0 8px;
+    }
+    .soundboard-header h1 {
+        font-size: 24px;
+    }
+    .sound-dialog-content {
+        padding: 18px;
+    }
+}
+
 @media screen and (max-width: 768px) {
     #d20RollerVideo {
         width: 150vw;

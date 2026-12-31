@@ -7,7 +7,7 @@
     <link href="images/movie-favicon.png" rel="icon" type="image/x-icon" id="dynamic-favicon">
     <link rel="stylesheet" href="https://cdn.plyr.io/3.7.8/plyr.css" />
     <link href="utils/flip/flip.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=poster-materialize-1s-20261014">
+    <link rel="stylesheet" href="style.css?v=sound-edit-mode-20261231">
     <link rel="stylesheet" href="clip-export.css?v=top-status-20261228">
     <link rel="stylesheet" href="screenshot.css?v=mediabunny-capture-20260829">
 
@@ -34,7 +34,7 @@
     <script src="repositories/visitRepository.js"></script>
 
     <!-- Services -->
-    <script src="services/apiService.js?v=community-clips-20260923"></script>
+    <script src="services/apiService.js?v=soundboard-overrides-20261231"></script>
     <script src="services/audioService.js?v=b2-audio-20261231"></script>
     <script src="services/dateService.js"></script>
     <script src="services/clipExportService.js?v=premiere-timecode-20260825"></script>
@@ -46,9 +46,9 @@
     <script src="services/posterService.js?v=poster-preload-20260818"></script>
     <script src="https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js"></script>
     <script src="services/jokerPhysicsService.js?v=kevin-images-20260922"></script>
-    <script src="services/soundBoardService.js?v=sound-labels-20261231"></script>
+    <script src="services/soundBoardService.js?v=sound-edit-mode-20261231"></script>
     <script src="services/videoService.js?v=coinflip-fallback-20261231"></script>
-    <script src="services/adminService.js?v=versioned-posters-20260831"></script>
+    <script src="services/adminService.js?v=clearance-login-result-20261231"></script>
     <script src="services/drawingService.js?v=poster-eyedropper-i-20260811"></script>
     <script src="services/graffitiService.js?v=firefox-picker-20260730"></script>
 
@@ -73,7 +73,7 @@
 
 
     <!-- Main Application -->
-    <script src="app.js?v=b2-audio-lazy-morb-20261231" defer></script>
+    <script src="app.js?v=soundboard-overrides-20261231" defer></script>
 
     <title>Movie Chunk Player</title>
 </head>
@@ -141,7 +141,17 @@
                 <img src="" alt="" id="todays-poster" crossorigin="anonymous" decoding="async">
             </div>
             <div id="soundboard">
-                <h1>Drops</h1>
+                <div class="soundboard-header">
+                    <h1>Drops</h1>
+                    <button id="soundboard-edit-btn" class="soundboard-edit-btn" type="button" aria-pressed="false"
+                        aria-label="Edit sound clips" title="Edit sound clips">
+                        <svg class="soundboard-edit-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17 3a2.85 2.85 0 1 1 4 4L7 21l-4 1 1-4L17 3Z"></path>
+                        </svg>
+                        <span id="soundboard-edit-label" class="soundboard-edit-label">Edit</span>
+                    </button>
+                </div>
                 <div class="tabs"></div>
                 <div class="grid"></div>
             </div>
@@ -456,6 +466,64 @@
                     <button id="finish-movie-cancel-btn" class="confirm-btn no" type="button">Cancel</button>
                 </div>
             </div>
+        </div>
+
+        <div id="sound-clip-dialog" class="confirm-dialog sound-dialog" role="dialog" aria-modal="true"
+            aria-labelledby="sound-clip-dialog-title" hidden>
+            <div class="confirm-content sound-dialog-content">
+                <div class="sound-dialog-header">
+                    <div>
+                        <p class="sound-dialog-eyebrow" id="sound-clip-target">Set 1 · Clip 1</p>
+                        <h3 id="sound-clip-dialog-title">Replace drop</h3>
+                    </div>
+                    <button id="sound-clip-close" class="sound-dialog-close" type="button" aria-label="Close dialog">&times;</button>
+                </div>
+                <p class="sound-dialog-current">
+                    Current: <span id="sound-clip-current-label"></span>
+                    <button id="sound-clip-play-current" class="sound-preview-btn" type="button">Play current</button>
+                </p>
+                <label class="sound-field" for="sound-clip-name">
+                    <span class="sound-field-label">Name <span class="sound-name-count" id="sound-clip-name-count">0/24</span></span>
+                    <input id="sound-clip-name" type="text" maxlength="24" autocomplete="off" spellcheck="false"
+                        placeholder="Name this clip">
+                </label>
+                <div id="sound-clip-dropzone" class="sound-dropzone" role="button" tabindex="0"
+                    aria-label="Choose an MP3 file">
+                    <input id="sound-clip-file" type="file" accept=".mp3,audio/mpeg" hidden>
+                    <span class="sound-dropzone-title">Choose an MP3</span>
+                    <span class="sound-dropzone-hint">or drop it here · MP3 only · max 5 MB</span>
+                </div>
+                <div id="sound-clip-file-info" class="sound-file-info" hidden>
+                    <span id="sound-clip-file-name"></span>
+                    <span id="sound-clip-file-size"></span>
+                    <button id="sound-clip-clear-file" class="sound-preview-btn" type="button">Remove</button>
+                </div>
+                <audio id="sound-clip-preview" controls preload="metadata" hidden></audio>
+                <p class="sound-dialog-note">This replaces the clip for everyone, including dice rolls.</p>
+                <div id="sound-clip-error" class="sound-dialog-error" role="alert" aria-live="polite"></div>
+                <div class="confirm-buttons">
+                    <button id="sound-clip-submit" class="confirm-btn yes" type="button" disabled>Replace clip</button>
+                    <button id="sound-clip-cancel" class="confirm-btn no" type="button">Cancel</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="clearance-dialog" class="confirm-dialog sound-dialog clearance-dialog" role="dialog" aria-modal="true"
+            aria-labelledby="clearance-dialog-title" hidden>
+            <form id="clearance-form" class="confirm-content sound-dialog-content clearance-content">
+                <h3 id="clearance-dialog-title">Unlock clip editing</h3>
+                <p id="clearance-dialog-message" class="sound-dialog-message">Enter the Level 1 clearance code to replace sound clips.</p>
+                <label class="sound-field" for="clearance-password">
+                    <span class="sound-field-label">Clearance code</span>
+                    <input id="clearance-password" type="password" autocomplete="current-password"
+                        placeholder="Level 1 clearance code">
+                </label>
+                <div id="clearance-error" class="admin-error sound-dialog-error" aria-live="polite"></div>
+                <div class="confirm-buttons">
+                    <button id="clearance-submit" class="confirm-btn yes" type="submit">Unlock</button>
+                    <button id="clearance-cancel" class="confirm-btn no" type="button">Cancel</button>
+                </div>
+            </form>
         </div>
 
     </div>

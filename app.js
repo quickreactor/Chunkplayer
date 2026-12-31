@@ -77,9 +77,17 @@ class ChunkPlayerApp {
      */
     async loadUrls() {
         try {
-            // Load static URLs
+            // Load static URLs and live soundboard overrides in parallel. Overrides
+            // are uncached and layered over the static defaults before any service
+            // reads the shared URLs object.
+            const overridesPromise = this.apiService.fetchSoundboardOverrides().catch(error => {
+                console.warn('Could not load soundboard overrides:', error);
+                return {};
+            });
             const response = await fetch("urls.json");
             this.urls = await response.json();
+            const overrides = await overridesPromise;
+            if (typeof applySoundboardOverrides === 'function') applySoundboardOverrides(this.urls, overrides);
 
             // Load daily movie data with retry logic
             let response2;
@@ -193,7 +201,6 @@ class ChunkPlayerApp {
             // Configure services with URLs
             this.audioService.setUrls(this.urls);
             this.videoService.setUrls(this.urls);
-            this.soundBoardService = new SoundBoardService(this.urls);
 
             // Setup special day sounds (Robert's birthday)
             if (this.dateService.isRobertBday()) {
@@ -220,6 +227,12 @@ class ChunkPlayerApp {
     setupServices() {
         // Initialize admin service after DOM service is ready
         this.adminService = new AdminService(this.apiService, this.domService);
+        // Soundboard needs API/admin dependencies for edit mode and replacement uploads.
+        this.soundBoardService = new SoundBoardService(this.urls, {
+            apiService: this.apiService,
+            adminService: this.adminService,
+            domService: this.domService
+        });
         // Initialize drawing service
         this.drawingService = new DrawingService(this.apiService, this.domService);
         // Initialize graffiti service

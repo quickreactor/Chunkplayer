@@ -13,7 +13,16 @@ const mainStyles = fs.readFileSync(path.join(projectRoot, 'style.css'), 'utf8');
 const index = fs.readFileSync(path.join(projectRoot, 'index.html'), 'utf8');
 const apiService = fs.readFileSync(path.join(projectRoot, 'services', 'apiService.js'), 'utf8');
 const { AudioService, resolveAudioUrl } = require('../services/audioService.js');
-const { SoundBoardService } = require('../services/soundBoardService.js');
+const {
+    SoundBoardService,
+    validateSoundName,
+    validateSoundFile,
+    applySoundboardOverrides,
+    SOUND_NAME_MAX_LENGTH,
+    SOUND_FILE_MAX_BYTES
+} = require('../services/soundBoardService.js');
+const { ApiService } = require('../services/apiService.js');
+const { AdminService } = require('../services/adminService.js');
 
 test('clip editor exposes a full overview plus separate In, Out, and CTI drag controls', () => {
     assert.match(plugin, /data-clip="overview"/);
@@ -344,6 +353,118 @@ test('soundboard uses preserved labels from urls.json with a slug fallback', () 
     const v04 = urls.randomSoundsCollection[3];
     assert.equal(service.getSoundLabel(v04.find(url => url.endsWith('/06-stu-pid.mp3'))), 'STU-PID');
     assert.equal(service.getSoundLabel('https://chunkplayer.barnaby.tv/audio/dicefx/unknown/42-some-clip.ogg'), 'some clip');
+});
+
+test('soundboard overrides update the shared collection and labels, rejecting unsafe entries', () => {
+    const urls = {
+        randomSoundsCollection: [
+            Array.from({ length: 20 }, (_, i) => `https://chunkplayer.barnaby.tv/audio/dicefx/v01/${i + 1}.mp3`),
+            Array.from({ length: 20 }, (_, i) => `https://chunkplayer.barnaby.tv/audio/dicefx/v02/${i + 1}.mp3`)
+        ],
+        soundLabels: {}
+    };
+    const applied = applySoundboardOverrides(urls, {
+        '1-3': { url: 'https://chunkplayer.barnaby.tv/audio/drops/set-01/03/replacement.mp3', name: 'New drop' },
+        '2-21': { url: 'https://chunkplayer.barnaby.tv/audio/drops/bad.mp3', name: 'Bad slot' },
+        '1-4': { url: 'http://chunkplayer.barnaby.tv/audio/drops/http.mp3', name: 'HTTP' },
+        '1-5': { url: 'https://chunkplayer.barnaby.tv/audio/drops/no-name.mp3', name: '' }
+    });
+    assert.equal(applied, 1);
+    assert.equal(urls.randomSoundsCollection[0][2], 'https://chunkplayer.barnaby.tv/audio/drops/set-01/03/replacement.mp3');
+    assert.equal(urls.soundLabels['https://chunkplayer.barnaby.tv/audio/drops/set-01/03/replacement.mp3'], 'New drop');
+
+    const service = new SoundBoardService(urls);
+    assert.equal(service.applyOverride({ set: 2, track: 7, url: 'https://chunkplayer.barnaby.tv/audio/drops/set-02/07/x.mp3', name: 'Second' }), true);
+    assert.equal(service.getSlotUrl(1, 6), 'https://chunkplayer.barnaby.tv/audio/drops/set-02/07/x.mp3');
+    assert.equal(service.getSlotLabel(1, 6), 'Second');
+});
+
+test('sound replacement validates names and MP3 files before upload', () => {
+    assert.equal(validateSoundName('  hello   world  ').name, 'hello world');
+    assert.equal(validateSoundName('x'.repeat(SOUND_NAME_MAX_LENGTH)).valid, true);
+    assert.equal(validateSoundName('x'.repeat(SOUND_NAME_MAX_LENGTH + 1)).valid, false);
+    assert.equal(validateSoundName('').valid, false);
+    assert.equal(validateSoundName('a\u0001b').name, 'a b');
+
+    const good = new File([new Uint8Array(10)], 'clip.mp3', { type: 'audio/mpeg' });
+    const emptyType = new File([new Uint8Array(10)], 'clip.mp3', { type: '' });
+    const wav = new File([new Uint8Array(10)], 'clip.wav', { type: 'audio/wav' });
+    const wrongMime = new File([new Uint8Array(10)], 'clip.mp3', { type: 'audio/wav' });
+    const empty = new File([], 'clip.mp3', { type: 'audio/mpeg' });
+    const huge = new File([new Uint8Array(SOUND_FILE_MAX_BYTES + 1)], 'clip.mp3', { type: 'audio/mpeg' });
+    assert.equal(validateSoundFile(good).valid, true);
+    assert.equal(validateSoundFile(emptyType).valid, true);
+    assert.equal(validateSoundFile(wav).valid, false);
+    assert.equal(validateSoundFile(wrongMime).valid, false);
+    assert.equal(validateSoundFile(empty).valid, false);
+    assert.equal(validateSoundFile(huge).valid, false);
+});
+
+test('soundboard editor has inline clearance and replacement dialogs without browser prompts', () => {
+    assert.match(index, /id="soundboard-edit-btn"/);
+    assert.match(index, /id="sound-clip-dialog"/);
+    assert.match(index, /id="clearance-dialog"/);
+    assert.match(index, /id="sound-clip-file"[^>]*accept="\.mp3,audio\/mpeg"/);
+    assert.match(index, /id="sound-clip-name"[^>]*maxlength="24"/);
+    assert.match(mainStyles, /\.sound-dialog\[hidden\]/);
+    assert.match(mainStyles, /\.sound-tile--edit/);
+    const soundBoard = fs.readFileSync(path.join(projectRoot, 'services', 'soundBoardService.js'), 'utf8');
+    assert.doesNotMatch(soundBoard, /prompt\(|alert\(/);
+    assert.match(soundBoard, /loginWithResult/);
+    assert.match(apiService, /async fetchSoundboardOverrides\(\)/);
+    assert.match(apiService, /async uploadSoundReplacement\(file, \{ set, track, name \}\)/);
+    assert.match(apiService, /adminFetch\('\/upload-sound'/);
+    assert.match(apiService, /error\.code = 'SESSION_EXPIRED'/);
+    assert.match(adminService, /async loginWithResult\(password\)/);
+    assert.match(app, /applySoundboardOverrides\(this\.urls, overrides\)/);
+});
+
+test('ApiService fetches uncached soundboard overrides and uploads replacements with auth', async () => {
+    const originalFetch = global.fetch;
+    const originalSessionStorage = global.sessionStorage;
+    global.sessionStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+    let lastFetch = null;
+    global.fetch = async (url, options = {}) => {
+        lastFetch = { url, options };
+        if (url.endsWith('/soundboard')) {
+            return new Response(JSON.stringify({ success: true, overrides: { '1-1': { url: 'https://chunkplayer.barnaby.tv/audio/drops/x.mp3', name: 'Test' } } }), { status: 200 });
+        }
+        return new Response(JSON.stringify({ success: true, override: { set: 2, track: 3, url: 'https://chunkplayer.barnaby.tv/audio/drops/y.mp3', name: 'Test' } }), { status: 200 });
+    };
+    try {
+        const api = new ApiService('http://localhost:8787');
+        assert.deepEqual(await api.fetchSoundboardOverrides(), { '1-1': { url: 'https://chunkplayer.barnaby.tv/audio/drops/x.mp3', name: 'Test' } });
+        assert.equal(lastFetch.options.cache, 'no-store');
+
+        api.adminSession = { token: 'test-token', level: 1 };
+        const result = await api.uploadSoundReplacement(new File([new Uint8Array(1)], 'clip.mp3', { type: 'audio/mpeg' }), { set: 2, track: 3, name: 'Test' });
+        assert.equal(result.success, true);
+        assert.equal(lastFetch.url, 'http://localhost:8787/upload-sound');
+        assert.equal(lastFetch.options.headers.get('Authorization'), 'Bearer test-token');
+        const body = lastFetch.options.body;
+        assert.equal(body.get('set'), '2');
+        assert.equal(body.get('track'), '3');
+        assert.equal(body.get('name'), 'Test');
+        assert.equal(body.get('file').name, 'clip.mp3');
+    } finally {
+        global.fetch = originalFetch;
+        global.sessionStorage = originalSessionStorage;
+    }
+});
+
+test('AdminService loginWithResult preserves failure reasons for the clearance dialog', async () => {
+    const apiService = {
+        getClearance: () => 0,
+        clearAdminSession: () => {},
+        login: async password => {
+            if (password === 'good') return 1;
+            throw new Error('Invalid clearance code');
+        }
+    };
+    const service = new AdminService(apiService, { elements: {} });
+    assert.deepEqual(await service.loginWithResult('good'), { level: 1 });
+    assert.deepEqual(await service.loginWithResult('bad'), { level: 0, error: 'Invalid clearance code' });
+    assert.equal(await service.login('good'), 1);
 });
 
 test('audio playback handles rejected play() promises and supports single special-day sounds', async () => {

@@ -43,7 +43,10 @@ class ApiService {
         const response = await fetch(`${this.baseUrl}${endpoint}`, { ...options, headers });
         if (response.status === 401) {
             this.clearAdminSession();
-            throw new Error('Admin session expired. Please log in again.');
+            const error = new Error('Admin session expired. Please log in again.');
+            error.code = 'SESSION_EXPIRED';
+            error.status = 401;
+            throw error;
         }
         return response;
     }
@@ -357,6 +360,45 @@ class ApiService {
             ErrorHandler.handle(error, 'ApiService.uploadPoster');
             throw error;
         }
+    }
+
+    /**
+     * Fetch soundboard overrides from the Worker. Public and uncached so a
+     * replacement is visible on the next page load.
+     * @returns {Promise<Object>} Slot-keyed overrides, or an empty object on failure
+     */
+    async fetchSoundboardOverrides() {
+        const response = await fetch(`${this.baseUrl}/soundboard`, { cache: 'no-store' });
+        if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        const result = await response.json();
+        return result?.overrides && typeof result.overrides === 'object' ? result.overrides : {};
+    }
+
+    /**
+     * Replace one soundboard slot with an uploaded MP3. Requires a Level 1+
+     * session token through adminFetch.
+     * @param {File} file - MP3 file
+     * @param {Object} slot - { set, track, name }
+     * @returns {Promise<Object>} Upload result containing the new override
+     */
+    async uploadSoundReplacement(file, { set, track, name }) {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('set', String(set));
+        formData.append('track', String(track));
+        formData.append('name', name);
+
+        const response = await this.adminFetch('/upload-sound', {
+            method: 'POST',
+            body: formData
+        });
+        const result = await response.json().catch(() => ({ success: false, error: 'Upload failed.' }));
+        if (!response.ok || !result.success) {
+            const error = new Error(result.error || 'Upload failed.');
+            error.status = response.status;
+            throw error;
+        }
+        return result;
     }
 
     /**
