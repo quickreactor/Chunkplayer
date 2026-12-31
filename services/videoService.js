@@ -14,6 +14,8 @@ class VideoService {
         this.dom = domService;
         this.audio = audioService;
         this.urls = {};
+        // Used when no coin-flip video asset is configured.
+        this.coinFlipFallbackDuration = 1200;
     }
 
     /**
@@ -34,6 +36,7 @@ class VideoService {
         const video = this.dom.elements.d20RollerVideo;
         video.querySelectorAll("source").forEach(source => source.remove());
 
+        let addedSources = 0;
         const addSource = (id, url, type) => {
             if (!url) return;
             const source = document.createElement("source");
@@ -41,6 +44,7 @@ class VideoService {
             source.src = url;
             source.type = type;
             video.appendChild(source);
+            addedSources += 1;
         };
 
         const supportsHevc = hevcUrl && video.canPlayType('video/mp4; codecs="hvc1"');
@@ -48,6 +52,7 @@ class VideoService {
             addSource("diceSource1", hevcUrl, 'video/mp4; codecs="hvc1"');
         }
         addSource("diceSource2", webmUrl, "video/webm");
+        return addedSources > 0;
     }
 
     /**
@@ -90,26 +95,45 @@ class VideoService {
     async playCoinFlipVideo(winnerIndex) {
         return new Promise((resolve) => {
             const video = this.dom.elements.d20RollerVideo;
-
-            // Set video sources (coin flip video)
-            this.setCompatibleVideoSources(this.coinFlipVideoHEVC, this.coinFlipVideoWebM);
+            const hasSources = this.setCompatibleVideoSources(this.coinFlipVideoHEVC, this.coinFlipVideoWebM);
 
             video.style.display = "block";
-            video.load();
 
-            const handleEnd = () => {
+            let finished = false;
+            const finish = () => {
+                if (finished) return;
+                finished = true;
                 setTimeout(() => video.classList.add("hidden"), 2000);
                 setTimeout(() => {
                     video.style.display = "none";
                     video.classList.remove("hidden");
                 }, 4000);
-
-                video.removeEventListener("ended", handleEnd);
                 resolve();
             };
 
+            if (!hasSources) {
+                // No coin-flip media configured: pause briefly and continue the flow
+                // instead of waiting forever for an "ended" event.
+                setTimeout(finish, this.coinFlipFallbackDuration);
+                return;
+            }
+
+            video.load();
+
+            const handleEnd = () => {
+                video.removeEventListener("ended", handleEnd);
+                finish();
+            };
+
             video.addEventListener("ended", handleEnd);
-            video.play();
+            const playback = video.play();
+            if (playback && typeof playback.catch === 'function') {
+                playback.catch(error => {
+                    console.info('Coin flip video could not play:', error?.message || error);
+                    video.removeEventListener("ended", handleEnd);
+                    finish();
+                });
+            }
         });
     }
 

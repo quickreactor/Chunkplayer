@@ -39,26 +39,18 @@ class SoundBoardService {
             });
         };
 
-        const getSoundLabel = (sound) => {
-            const filename = sound.split('/').pop().split('?')[0].replace(/\.[^.]+$/, '');
-            let label = filename;
-            try {
-                label = decodeURIComponent(filename);
-            } catch (error) {
-                console.warn('Could not decode sound label:', filename, error);
-            }
-            return label.replace(/^\d+\s*-\s*/, '').replace(/[-_]+/g, ' ');
-        };
-
         const renderGrid = () => {
             grid.innerHTML = '';
             const set = soundSets[currentTab];
             set.forEach((sound, i) => {
                 const btn = document.createElement('button');
-                btn.innerHTML = `${i + 1}<br>${getSoundLabel(sound)}`;
+                btn.append(`${i + 1}`, document.createElement('br'), this.getSoundLabel(sound));
                 btn.addEventListener('click', () => {
                     const audio = new Audio(sound);
-                    audio.play();
+                    const playback = audio.play();
+                    if (playback && typeof playback.catch === 'function') {
+                        playback.catch(error => console.info('Soundboard clip could not play:', error?.message || error));
+                    }
                 });
                 grid.appendChild(btn);
             });
@@ -66,6 +58,26 @@ class SoundBoardService {
 
         renderTabs();
         renderGrid();
+    }
+
+    /**
+     * Resolve a display label for a sound button. Uses the preserved original
+     * filename label from urls.json when available, otherwise derives one from
+     * the slugged URL.
+     */
+    getSoundLabel(sound) {
+        const mappedLabel = this.urls?.soundLabels?.[sound];
+        if (typeof mappedLabel === 'string' && mappedLabel) {
+            return mappedLabel;
+        }
+        const filename = String(sound).split('/').pop().split('?')[0].replace(/\.[^.]+$/, '');
+        let label = filename;
+        try {
+            label = decodeURIComponent(filename);
+        } catch (error) {
+            console.warn('Could not decode sound label:', filename, error);
+        }
+        return label.replace(/^\d+\s*-\s*/, '').replace(/[-_]+/g, ' ');
     }
 }
 

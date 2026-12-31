@@ -13,6 +13,7 @@ const mainStyles = fs.readFileSync(path.join(projectRoot, 'style.css'), 'utf8');
 const index = fs.readFileSync(path.join(projectRoot, 'index.html'), 'utf8');
 const apiService = fs.readFileSync(path.join(projectRoot, 'services', 'apiService.js'), 'utf8');
 const { AudioService, resolveAudioUrl } = require('../services/audioService.js');
+const { SoundBoardService } = require('../services/soundBoardService.js');
 
 test('clip editor exposes a full overview plus separate In, Out, and CTI drag controls', () => {
     assert.match(plugin, /data-clip="overview"/);
@@ -246,14 +247,18 @@ test('clip editing taps cannot increment or carry into the Morb multiclick trigg
     assert.match(app, /tapCount = 0;\s*firstTapTime = 0;\s*return;/);
 });
 
-test('mobile Morb retains its ten-click threshold and preloads the hardcoded Kevin sound', () => {
+test('mobile Morb retains its ten-click threshold and defers the hardcoded Kevin sound preload', () => {
     const audioService = fs.readFileSync(path.join(projectRoot, 'services', 'audioService.js'), 'utf8');
+    const setupMorbUnlocks = app.slice(app.indexOf('setupMorbUnlocks() {'), app.indexOf('setupDebugMode() {'));
     assert.match(app, /tapCount === 10/);
-    assert.match(app, /prepareMorbiusSound\(\)/);
     assert.match(audioService, /const AUDIO_CDN_BASE_URL = 'https:\/\/chunkplayer\.barnaby\.tv\/audio\/';/);
     assert.match(audioService, /getMorbiusSoundUrl\(\)\s*\{\s*return `\$\{AUDIO_CDN_BASE_URL\}kevin\.mp3`;\s*\}/);
     assert.match(audioService, /audio\.preload = 'auto'/);
     assert.match(audioService, /audio\.currentTime = 0/);
+    assert.match(setupMorbUnlocks, /this\.audioService\.prepareMorbiusSound\(\)/);
+    assert.doesNotMatch(app, /this\.audioService\.setUrls\(this\.urls\);\s*this\.audioService\.prepareMorbiusSound\(\);/);
+    assert.match(index, /<audio id="thingee-audio"[^>]*preload="none"/);
+    assert.match(index, /<audio id="morbius-sound"[^>]*preload="none"/);
 });
 
 test('Morb plays the CDN Kevin sound without movie API configuration', async () => {
@@ -295,22 +300,107 @@ test('Morb plays the CDN Kevin sound without movie API configuration', async () 
     }
 });
 
-test('audio clips are hosted on the Backblaze CDN and legacy relative paths resolve', () => {
+test('audio and d20 clips are hosted on the Backblaze CDN and legacy relative paths resolve', () => {
     const urls = JSON.parse(fs.readFileSync(path.join(projectRoot, 'urls.json'), 'utf8'));
-    const audioUrls = [
-        ...urls.randomSoundsCollection.flat(),
-        ...urls.randomSounds_Xmas,
-        ...urls.randomSounds_bday
-    ];
-    assert.equal(audioUrls.length, 140);
+    const audioUrls = urls.randomSoundsCollection.flat();
+    assert.equal(urls.randomSoundsCollection.length, 5);
+    assert.equal(audioUrls.length, 100);
     for (const url of audioUrls) {
         assert.match(url, /^https:\/\/chunkplayer\.barnaby\.tv\/audio\/dicefx\/[a-z0-9/_-]+\.[a-z0-9]+$/);
     }
     assert.ok(audioUrls.some(url => url.endsWith('/dicefx/v05/cumming.mp3')));
+    assert.equal(typeof urls.randomSounds_Xmas, 'string');
+    assert.equal(typeof urls.randomSounds_bday, 'string');
+    assert.match(urls.randomSounds_Xmas, /^https:\/\/chunkplayer\.barnaby\.tv\/audio\/dicefx\/xmas\/chunkmas-mixdown\.mp3$/);
+    assert.match(urls.randomSounds_bday, /^https:\/\/chunkplayer\.barnaby\.tv\/audio\/dicefx\/bday\/bday\.mp3$/);
+
+    const allSoundUrls = [...audioUrls, urls.randomSounds_Xmas, urls.randomSounds_bday];
+    assert.equal(Object.keys(urls.soundLabels).length, new Set(allSoundUrls).size);
+    for (const url of allSoundUrls) {
+        assert.equal(typeof urls.soundLabels[url], 'string', `missing preserved label for ${url}`);
+        assert.ok(urls.soundLabels[url].length > 0);
+    }
+    assert.equal(urls.soundLabels[audioUrls.find(url => url.endsWith('/06-stu-pid.mp3'))], 'STU-PID');
+    assert.equal(urls.soundLabels[audioUrls.find(url => url.endsWith('/yes-yes.mp3'))], 'YES! YES!');
+    assert.equal(urls.soundLabels[audioUrls.find(url => url.endsWith('/juice.ogg'))], 'JUICE');
+    assert.equal(urls.soundLabels[audioUrls.find(url => url.endsWith('/cumming.mp3'))], 'cumming');
+
+    assert.equal(urls.d20HEVCArray.length, 20);
+    assert.equal(urls.d20webmArray.length, 20);
+    assert.ok(urls.d20HEVCArray.every((url, i) => url === `https://chunkplayer.barnaby.tv/d20/d20_${String(i + 1).padStart(2, '0')}-hevc-safari.mp4`));
+    assert.ok(urls.d20webmArray.every((url, i) => url === `https://chunkplayer.barnaby.tv/d20/d20_${String(i + 1).padStart(2, '0')}-vp9-chrome.webm`));
+    const urlsText = fs.readFileSync(path.join(projectRoot, 'urls.json'), 'utf8');
+    assert.doesNotMatch(urlsText, /dropbox\.com|your-cdn\.com|coinFlipHEVC|coinFlipWebM/i);
+
     assert.equal(resolveAudioUrl('audio/darkrealmintro.mp3'), 'https://chunkplayer.barnaby.tv/audio/darkrealmintro.mp3');
     assert.equal(resolveAudioUrl('kevin.mp3'), 'https://chunkplayer.barnaby.tv/audio/kevin.mp3');
     assert.equal(resolveAudioUrl('https://example.com/audio/clip.mp3'), 'https://example.com/audio/clip.mp3');
     assert.equal(resolveAudioUrl(''), '');
+});
+
+test('soundboard uses preserved labels from urls.json with a slug fallback', () => {
+    const urls = JSON.parse(fs.readFileSync(path.join(projectRoot, 'urls.json'), 'utf8'));
+    const service = new SoundBoardService(urls);
+    const v04 = urls.randomSoundsCollection[3];
+    assert.equal(service.getSoundLabel(v04.find(url => url.endsWith('/06-stu-pid.mp3'))), 'STU-PID');
+    assert.equal(service.getSoundLabel('https://chunkplayer.barnaby.tv/audio/dicefx/unknown/42-some-clip.ogg'), 'some clip');
+});
+
+test('audio playback handles rejected play() promises and supports single special-day sounds', async () => {
+    const originalDocument = global.document;
+    const originalConfig = global.CONFIG;
+    const originalDateHelpers = global.DateHelpers;
+    let caught = 0;
+    let lastMessage = '';
+    const audioFor = (src = '') => ({
+        src,
+        play() {
+            return {
+                catch(handler) {
+                    caught += 1;
+                    handler(new Error('blocked'));
+                    return this;
+                }
+            };
+        }
+    });
+    const diceAudio = audioFor();
+    const randomAudio = audioFor();
+    global.document = {
+        getElementById(id) {
+            if (id === 'diceAudio') return diceAudio;
+            if (id === 'randomAudio') return randomAudio;
+            return null;
+        }
+    };
+    global.CONFIG = { movieData: { rewardMovie: {} } };
+    global.DateHelpers = { getDateBasedRandomIndex: () => 0 };
+
+    const originalInfo = console.info;
+    console.info = (...args) => { lastMessage = args.join(' '); };
+    try {
+        const service = new AudioService();
+        service.setUrls({
+            randomSoundsCollection: [Array.from({ length: 20 }, (_, i) => `https://example.test/sound-${i + 1}.mp3`)],
+            soundLabels: {}
+        });
+        service.setSounds('https://example.test/special.mp3');
+
+        service.playDiceSound();
+        service.playRandomSound(17);
+        assert.equal(caught, 2);
+        assert.equal(randomAudio.src, 'https://example.test/special.mp3');
+
+        service.setSounds([]);
+        service.playRandomSound(3);
+        assert.equal(randomAudio.src, 'https://example.test/sound-3.mp3');
+        assert.match(lastMessage, /could not play/);
+    } finally {
+        console.info = originalInfo;
+        global.document = originalDocument;
+        global.CONFIG = originalConfig;
+        global.DateHelpers = originalDateHelpers;
+    }
 });
 
 test('clip control mounts before source validation and validates lazily when opened', () => {

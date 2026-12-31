@@ -42,10 +42,26 @@ class AudioService {
 
     /**
      * Set sounds collection
-     * @param {Array} sounds - Array of sound URLs
+     * @param {Array|string} sounds - Array of sound URLs, or a single URL
      */
     setSounds(sounds) {
-        this.sounds = sounds;
+        if (typeof sounds === 'string') {
+            this.sounds = [sounds];
+        } else {
+            this.sounds = Array.isArray(sounds) ? sounds : [];
+        }
+    }
+
+    /**
+     * Play an audio element without leaking unhandled play() rejections.
+     * Browsers reject play() for autoplay policy, missing files or network errors.
+     */
+    playSafely(audio, description) {
+        if (!audio || typeof audio.play !== 'function') return;
+        const playback = audio.play();
+        if (playback && typeof playback.catch === 'function') {
+            playback.catch(error => console.info(`${description} could not play:`, error?.message || error));
+        }
     }
 
     getMorbiusSoundUrl() {
@@ -77,8 +93,9 @@ class AudioService {
         ];
         const randomIndex = Math.floor(Math.random() * diceSounds.length);
         const audio = document.getElementById("diceAudio");
+        if (!audio) return;
         audio.src = diceSounds[randomIndex];
-        audio.play();
+        this.playSafely(audio, 'Dice roll sound');
         console.log(`Playing dice roll sound ${randomIndex + 1}`);
     }
 
@@ -88,22 +105,24 @@ class AudioService {
      */
     playRandomSound(num) {
         const audioElement = document.getElementById("randomAudio");
+        if (!audioElement) return;
         const randomArrNumber = DateHelpers.getDateBasedRandomIndex(this.urls.randomSoundsCollection.length);
-        // Special days (e.g. Robert's birthday, Xmas) supply their own collection.
+        // Special days (e.g. Robert's birthday, Xmas) supply their own sound(s).
         const usingSpecialSounds = this.sounds.length > 0;
         const sounds = usingSpecialSounds
             ? this.sounds
             : this.urls.randomSoundsCollection[randomArrNumber];
+        const soundUrl = sounds[(num - 1) % sounds.length];
 
-        console.log(`Random sound - ${usingSpecialSounds ? 'Special day' : 'Group ' + randomArrNumber}, Sound ${num}, File - ${sounds[num - 1]}`);
+        console.log(`Random sound - ${usingSpecialSounds ? 'Special day' : 'Group ' + randomArrNumber}, Sound ${num}, File - ${soundUrl}`);
 
         // Reward collections can optionally provide their own critical-success sound.
         if (num === 20 && CONFIG.movieData?.rewardMovie?.sound) {
             audioElement.src = resolveAudioUrl(CONFIG.movieData.rewardMovie.sound);
         } else {
-            audioElement.src = sounds[num - 1];
+            audioElement.src = soundUrl;
         }
-        audioElement.play();
+        this.playSafely(audioElement, 'Random sound');
 
         if (num === 20) {
             this.showSonic();
@@ -142,10 +161,7 @@ class AudioService {
             audio.load();
         }
         audio.currentTime = 0;
-        const playback = audio.play();
-        if (playback && typeof playback.catch === 'function') {
-            playback.catch(error => console.info('Punishment sound could not play:', error.message));
-        }
+        this.playSafely(audio, 'Punishment sound');
     }
 
     /**

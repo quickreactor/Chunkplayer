@@ -192,7 +192,6 @@ class ChunkPlayerApp {
 
             // Configure services with URLs
             this.audioService.setUrls(this.urls);
-            this.audioService.prepareMorbiusSound();
             this.videoService.setUrls(this.urls);
             this.soundBoardService = new SoundBoardService(this.urls);
 
@@ -795,7 +794,13 @@ class ChunkPlayerApp {
             if (buffer.length > 7) {
                 buffer = buffer.slice(-7);
             }
-            if (buffer.toLowerCase() === "morbius") {
+            const lowerBuffer = buffer.toLowerCase();
+            if ("morbius".startsWith(lowerBuffer)) {
+                // Warm the Morb sound only once the player starts typing the code,
+                // so normal page loads do not fetch it.
+                this.audioService.prepareMorbiusSound();
+            }
+            if (lowerBuffer === "morbius") {
                 this.morb();
             }
         });
@@ -816,6 +821,9 @@ class ChunkPlayerApp {
 
             if (tapCount === 0) {
                 firstTapTime = currentTime;
+                // First tap is a user gesture; start loading the sound during the
+                // 10-tap sequence instead of on every page load.
+                this.audioService.prepareMorbiusSound();
             }
 
             tapCount++;

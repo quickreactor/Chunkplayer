@@ -35,7 +35,7 @@
 
     <!-- Services -->
     <script src="services/apiService.js?v=community-clips-20260923"></script>
-    <script src="services/audioService.js?v=mobile-morb-audio-20261001"></script>
+    <script src="services/audioService.js?v=b2-audio-20261231"></script>
     <script src="services/dateService.js"></script>
     <script src="services/clipExportService.js?v=premiere-timecode-20260825"></script>
     <script src="services/screenshotService.js?v=firefox-detached-webgl-capture-20260901"></script>
@@ -46,8 +46,8 @@
     <script src="services/posterService.js?v=poster-preload-20260818"></script>
     <script src="https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js"></script>
     <script src="services/jokerPhysicsService.js?v=kevin-images-20260922"></script>
-    <script src="services/soundBoardService.js"></script>
-    <script src="services/videoService.js?v=media-cleanup-20260724-2"></script>
+    <script src="services/soundBoardService.js?v=sound-labels-20261231"></script>
+    <script src="services/videoService.js?v=coinflip-fallback-20261231"></script>
     <script src="services/adminService.js?v=versioned-posters-20260831"></script>
     <script src="services/drawingService.js?v=poster-eyedropper-i-20260811"></script>
     <script src="services/graffitiService.js?v=firefox-picker-20260730"></script>
@@ -73,7 +73,7 @@
 
 
     <!-- Main Application -->
-    <script src="app.js?v=firefox-startup-timing-20261109" defer></script>
+    <script src="app.js?v=b2-audio-lazy-morb-20261231" defer></script>
 
     <title>Movie Chunk Player</title>
 </head>
@@ -84,7 +84,7 @@
     <div id="sonic"><img src="images/riker.jpeg" alt="Riker"></div>
     <div id="thingee"><img src="images/thingee.gif" alt=""></div>
     <div id="thingee-text">IT'S THINGEE THURSDAY</div>
-    <audio id="thingee-audio" src="https://chunkplayer.barnaby.tv/audio/thingee.mp3" preload="auto"></audio>
+    <audio id="thingee-audio" src="https://chunkplayer.barnaby.tv/audio/thingee.mp3" preload="none"></audio>
     <video id="d20RollerVideo" autoplay muted playsinline preload="none">
     </video>
     <div class="poster-section">
@@ -123,7 +123,7 @@
                     <div class="numberDisplay"></div>
                     <select id="chunkSelector"></select>
                     <div id="dayCount"></div>
-                    <audio id="morbius-sound" src="https://chunkplayer.barnaby.tv/audio/cliff.mp3" preload="auto"></audio>
+                    <audio id="morbius-sound" preload="none"></audio>
                     <audio id="diceAudio" preload="auto"></audio>
                     <audio id="randomAudio" preload="auto"></audio>
                 </div>
