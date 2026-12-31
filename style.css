@@ -697,9 +697,9 @@ option {
 }
 
 .soundboard-header {
-    display: flex;
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) 36px;
     align-items: center;
-    gap: 10px;
     width: min(100%, 420px);
     padding: 0 12px;
 }
@@ -707,29 +707,38 @@ option {
 .soundboard-header h1 {
     margin: 0;
     font-size: 28px;
-    flex: 1;
+    text-align: center;
+    min-width: 0;
 }
 
 .soundboard-edit-btn {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    min-height: 36px;
-    padding: 7px 12px;
+    justify-content: center;
+    justify-self: end;
+    width: 36px;
+    height: 36px;
+    padding: 0;
     border: 1px solid rgba(255, 255, 255, 0.35);
-    border-radius: 8px;
+    border-radius: 50%;
     background: rgba(255, 255, 255, 0.08);
     color: white;
     font: inherit;
     cursor: pointer;
-    transition: background 0.2s ease, border-color 0.2s ease;
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
 }
 
-.soundboard-edit-btn:hover,
+.soundboard-edit-btn:hover {
+    background: #0078ff;
+    border-color: #0078ff;
+    transform: scale(1.06);
+}
+
 .soundboard-edit-btn:focus-visible {
     background: #0078ff;
     border-color: #0078ff;
     outline: 2px solid rgba(0, 120, 255, 0.35);
+    outline-offset: 2px;
 }
 
 .soundboard-edit-btn--active {
@@ -738,9 +747,10 @@ option {
 }
 
 .soundboard-edit-icon {
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
     flex: 0 0 auto;
+    pointer-events: none;
 }
 
 .sound-tile {

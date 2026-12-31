@@ -202,8 +202,8 @@ class SoundBoardService {
         if (editButton) {
             editButton.setAttribute('aria-pressed', String(this.editMode));
             editButton.classList.toggle('soundboard-edit-btn--active', this.editMode);
-            const label = editButton.querySelector('#soundboard-edit-label') || editButton.querySelector('.soundboard-edit-label');
-            if (label) label.textContent = this.editMode ? 'Done' : 'Edit';
+            editButton.setAttribute('aria-label', this.editMode ? 'Done editing sound clips' : 'Edit sound clips');
+            editButton.setAttribute('title', this.editMode ? 'Done' : 'Edit sound clips');
         }
         if (!this.editMode) this.closeClipDialog();
         this.renderGrid();
