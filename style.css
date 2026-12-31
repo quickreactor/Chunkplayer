@@ -709,6 +709,7 @@ option {
     font-size: 28px;
     text-align: center;
     min-width: 0;
+    grid-column: 2;
 }
 
 .soundboard-edit-btn {
@@ -716,6 +717,7 @@ option {
     align-items: center;
     justify-content: center;
     justify-self: end;
+    grid-column: 3;
     width: 36px;
     height: 36px;
     padding: 0;
