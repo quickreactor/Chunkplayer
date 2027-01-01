@@ -404,9 +404,10 @@ test('soundboard editor has inline clearance and replacement dialogs without bro
     assert.match(index, /id="soundboard-edit-btn"/);
     assert.match(index, /class="soundboard-edit-icon"[^>]*viewBox="0 0 24 24"/);
     assert.doesNotMatch(index, /soundboard-edit-label/);
-    assert.match(mainStyles, /\.soundboard-header\s*{[^}]*grid-template-columns:\s*36px minmax\(0, 1fr\) 148px/);
-    assert.match(mainStyles, /\.soundboard-header h1\s*{[^}]*text-align:\s*center[^}]*grid-column:\s*2/);
-    assert.match(mainStyles, /\.soundboard-edit-btn\s*{[^}]*grid-column:\s*3[^}]*margin-right:\s*112px[^}]*width:\s*25px/);
+    assert.match(mainStyles, /\.soundboard-header\s*{[^}]*position:\s*relative/);
+    assert.match(mainStyles, /\.soundboard-header h1\s*{[^}]*text-align:\s*center/);
+    assert.doesNotMatch(mainStyles, /\.soundboard-header\s*{[^}]*grid-template-columns/);
+    assert.match(mainStyles, /\.soundboard-edit-btn\s*{[^}]*position:\s*absolute[^}]*right:\s*124px[^}]*width:\s*25px/);
     assert.match(mainStyles, /\.soundboard-edit-icon\s*{[^}]*width:\s*13px/);
     assert.match(mainStyles, /\.soundboard-edit-btn\s*{[^}]*border-radius:\s*50%/);
     assert.match(index, /id="sound-clip-dialog"/);
